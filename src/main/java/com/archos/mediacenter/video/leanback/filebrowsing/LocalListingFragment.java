@@ -16,18 +16,25 @@ package com.archos.mediacenter.video.leanback.filebrowsing;
 
 import android.content.Intent;
 import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.Toast;
 
 import com.archos.customizedleanback.widget.MyTitleView;
 import com.archos.environment.ArchosUtils;
 import com.archos.filecorelibrary.FileUtils;
+import com.archos.filecorelibrary.MetaFile2;
 import com.archos.mediacenter.utils.BlacklistedDbAdapter;
 import com.archos.mediacenter.video.R;
+import com.archos.mediacenter.video.utils.VideoPreferencesCommon;
 import com.archos.mediaprovider.ArchosMediaIntent;
 import com.archos.mediaprovider.video.Blacklist;
 import com.archos.mediaprovider.video.VideoStoreImportService;
+
+import java.util.List;
 
 import io.sentry.SentryLevel;
 
@@ -37,6 +44,9 @@ import io.sentry.SentryLevel;
 public class LocalListingFragment extends ListingFragment {
 
     private static final String TAG = "LocalListingFragment";
+
+    private int mListingId;          // tells the listing shown now from an earlier one
+    private boolean mLookingForVideos;
 
     private long mBlacklistedId;
     private boolean mAnAncestorIsBlacklisted;
@@ -50,6 +60,39 @@ public class LocalListingFragment extends ListingFragment {
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         updateBlacklistedState();
+    }
+
+    @Override
+    protected void startListing(Uri uri) {
+        mListingId++;
+        mLookingForVideos = false;
+        super.startListing(uri);
+    }
+
+    /** Shows the list without the folders that have no video. */
+    @Override
+    public void onListingUpdate(List<? extends MetaFile2> files) {
+        if (VideoPreferencesCommon.PreferenceHelper.shouldDisplayAllFiles(getActivity())) {
+            super.onListingUpdate(files);
+            return;
+        }
+        final int listingId = mListingId;
+        final Handler handler = new Handler(Looper.getMainLooper());
+        mLookingForVideos = true;
+        new Thread(() -> {
+            final List<MetaFile2> kept = FoldersWithVideos.filter(files);
+            handler.post(() -> {
+                if (listingId != mListingId || !isAdded()) return;
+                mLookingForVideos = false;
+                super.onListingUpdate(kept);
+                super.onListingEnd();
+            });
+        }, "FoldersWithVideos").start();
+    }
+
+    @Override
+    public void onListingEnd() {
+        if (!mLookingForVideos) super.onListingEnd(); // else the list is not there yet
     }
 
     private final View.OnClickListener mOrbClickListener = new View.OnClickListener() {
