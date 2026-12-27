@@ -289,4 +289,44 @@
             android:action="android.intent.action.VIEW"
             android:data="https://github.com/getsentry/sentry-java/blob/main/LICENSE" />
     </Preference>
+    <Preference
+        android:summary="SIL Open Font License 1.1"
+        android:title="Fira Sans"
+        app:iconSpaceReserved="false">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://github.com/google/fonts/blob/main/ofl/firasans/OFL.txt" />
+    </Preference>
+    <Preference
+        android:summary="SIL Open Font License 1.1"
+        android:title="Liberation Sans"
+        app:iconSpaceReserved="false">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE" />
+    </Preference>
+    <Preference
+        android:summary="SIL Open Font License 1.1"
+        android:title="PT Sans"
+        app:iconSpaceReserved="false">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://github.com/google/fonts/blob/main/ofl/ptsans/OFL.txt" />
+    </Preference>
+    <Preference
+        android:summary="SIL Open Font License 1.1"
+        android:title="PT Serif"
+        app:iconSpaceReserved="false">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://github.com/google/fonts/blob/main/ofl/ptserif/OFL.txt" />
+    </Preference>
+    <Preference
+        android:summary="Ubuntu Font Licence 1.0"
+        android:title="Ubuntu Font"
+        app:iconSpaceReserved="false">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://github.com/google/fonts/blob/main/ufl/ubuntu/UFL.txt" />
+    </Preference>
 </PreferenceScreen>
