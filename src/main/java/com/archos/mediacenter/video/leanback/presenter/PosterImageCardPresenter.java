@@ -100,7 +100,7 @@ public class PosterImageCardPresenter extends Presenter {
             iconParams.setMargins(iconMargin, iconMargin, iconMargin, iconMargin);
             mWatchedIcon.setLayoutParams(iconParams);
             mCardView.addViewToRoot(mWatchedIcon);
-            mCardView.setMainImageDimensions(getWidth(context), getHeight(context));
+            mCardView.setMainImageDimensions(getFileWidth(context), getFileHeight(context));
             mCardView.setMainImage(new ColorDrawable(ContextCompat.getColor(context, R.color.lb_basic_card_bg_color)));
             mCardView.getMainImageView().setBackgroundColor(ThemeManager.getInstance(context).getGridItemBackgroundColor());
             mCardView.setFocusable(true);
@@ -140,7 +140,7 @@ public class PosterImageCardPresenter extends Presenter {
         void setTitleLines(int lines) {
             final TextView title = mCardView.findViewById(R.id.title_text);
             final View content = mCardView.findViewById(R.id.content_text);
-            if (title != null) title.setMaxLines(lines);
+            if (title != null) title.setLines(lines); // always as high, or the rows of the grid do not line up
             if (content != null) content.setVisibility(lines > 1 ? View.GONE : View.VISIBLE);
         }
 
@@ -153,12 +153,12 @@ public class PosterImageCardPresenter extends Presenter {
          *
          * @param imageUri
          */
-        protected void updateCardView(Uri imageUri, long videoId, boolean isLarge) {
+        protected void updateCardView(Uri imageUri, long videoId) {
             if(!(mImageCardViewTarget.getLastUri()!=null&&mImageCardViewTarget.getLastUri().equals(imageUri) && mImageCardViewTarget.isLastStateError())) {
 
                 mImageCardViewTarget.setLastUri(imageUri);
-                int width = getWidth(mContext, isLarge);
-                int height = getHeight(mContext, isLarge);
+                int width = getFileWidth(mContext);
+                int height = getFileHeight(mContext);
                 mCardView.setMainImageDimensions(width, height);
                 mImageCardViewTarget.setVideoId(videoId);
 
@@ -189,11 +189,10 @@ public class PosterImageCardPresenter extends Presenter {
         /**
          * empty is 0, full is 100, one third is 33.333333f
          * @param resumePointInPercent
-         * @param isLarge
          */
-        public void setResumeInPercent(float resumePointInPercent, boolean isLarge) {
+        public void setResumeInPercent(float resumePointInPercent) {
             // the use of getWidth() below is not very generic, but I tried getMeasuredWidth() and it is sometimes not set yet (race...)
-            mProgressBar.getLayoutParams().width = (int)(getWidth(mContext,isLarge) * resumePointInPercent / 100f);
+            mProgressBar.getLayoutParams().width = (int)(getFileWidth(mContext) * resumePointInPercent / 100f);
             mProgressBar.requestLayout();
         }
 
@@ -205,28 +204,19 @@ public class PosterImageCardPresenter extends Presenter {
         }
     }
 
-    public int getWidth(Context context, boolean isLarge) {
-        if(isLarge)
-            return context.getResources().getDimensionPixelSize(R.dimen.poster_width_large);
-        return context.getResources().getDimensionPixelSize(R.dimen.poster_width);
+    /** Files have the shape of the frame shown on them. */
+    private static int getFileWidth(Context context) {
+        return context.getResources().getDimensionPixelSize(R.dimen.file_card_width);
     }
 
-    public int getHeight(Context context, boolean isLarge) {
-        if(isLarge)
-            return context.getResources().getDimensionPixelSize(R.dimen.poster_height_large);
-        return context.getResources().getDimensionPixelSize(R.dimen.poster_height);
+    private static int getFileHeight(Context context) {
+        return context.getResources().getDimensionPixelSize(R.dimen.file_card_height);
     }
 
-    public int getWidth(Context context) {
-
-        return getWidth(context, false);
+    /** Whether folders are shown among files: their cards are as high then. */
+    protected boolean isAmongFiles() {
+        return false;
     }
-
-    public int getHeight(Context context) {
-
-        return  getHeight(context, false);
-    }
-
 
     public PosterImageCardPresenter(Context context) {
         super();
@@ -291,7 +281,7 @@ public class PosterImageCardPresenter extends Presenter {
         vh.setTitleLines(1);
 
         Uri posterUri = video.getPosterUri();
-        boolean isLarge= false;
+        boolean isStill = false;
         if (video instanceof Episode) {
             // Special TvShow episode binding
             Episode episode = (Episode)video;
@@ -306,7 +296,7 @@ public class PosterImageCardPresenter extends Presenter {
                 case FOR_SEASON_LIST:
                     if(episode.getPictureUri()!=null) {
                         posterUri = episode.getPictureUri();
-                        isLarge = true;
+                        isStill = true;
                     }
                     card.setTitleText(r.getString(R.string.leanback_episode_name_for_season_list, episode.getEpisodeNumber(), episodeName));
                     card.setContentText("");
@@ -328,22 +318,22 @@ public class PosterImageCardPresenter extends Presenter {
             }
         }
          if (posterUri!=null) {
-            if (!isLarge)
-                vh.updateCardView(posterUri, video.getId(),isLarge);
+            if (!isStill)
+                vh.updateCardView(posterUri, video.getId());
             else
-                vh.updateCardView(posterUri, -1, isLarge);
+                vh.updateCardView(posterUri, -1);
         } else {
             //The old logic was wrong. If we can get a thumb, get it! Even if we no lomger generate them
             //This will fall back to error if thumb dont exist, thats perfect!
             //And the ifIndexed() If its indexed we have a poster, if its NOT indexed if anything.
-            vh.updateCardView(ThumbnailRequestHandler.buildUri(video.getId()), -1, false);
+            vh.updateCardView(ThumbnailRequestHandler.buildUri(video.getId()), -1);
         }
         if (resumeMs == 0 || resumeMs == PlayerActivity.LAST_POSITION_UNKNOWN || resumeMs == PlayerActivity.LAST_POSITION_END) {
-            vh.setResumeInPercent(0, isLarge);
+            vh.setResumeInPercent(0);
         /*} else if (resumeMs == PlayerActivity.LAST_POSITION_END) {
-            vh.setResumeInPercent(100f, isLarge);*/
+            vh.setResumeInPercent(100f);*/
         } else {
-            vh.setResumeInPercent(100*resumeMs/(float)video.getDurationMs(), isLarge);
+            vh.setResumeInPercent(100*resumeMs/(float)video.getDurationMs());
         }
         vh.setOccurencies(video.getOccurencies());
     }
@@ -369,7 +359,7 @@ public class PosterImageCardPresenter extends Presenter {
         }
 
         if (tvshow.getPosterUri() != null)
-            vh.updateCardView(tvshow.getPosterUri(), -1, false);
+            vh.updateCardView(tvshow.getPosterUri(), -1);
         else
             vh.updateCardView(mErrorDrawable);
         
@@ -397,7 +387,7 @@ public class PosterImageCardPresenter extends Presenter {
         }
 
         if (collection.getPosterUri() != null)
-            vh.updateCardView(collection.getPosterUri(), -1, false);
+            vh.updateCardView(collection.getPosterUri(), -1);
         else
             vh.updateCardView(mErrorDrawable);
 
@@ -406,6 +396,14 @@ public class PosterImageCardPresenter extends Presenter {
 
     private void bindMetaFile(VideoViewHolder vh, MetaFile2 file) {
         final ImageCardView card = vh.getImageCardView();
+        if (file.isDirectory()) {
+            final Resources r = mContext.getResources();
+            card.setMainImageDimensions(
+                    r.getDimensionPixelSize(isAmongFiles() ? R.dimen.folder_card_width_among_files : R.dimen.folder_card_width),
+                    r.getDimensionPixelSize(isAmongFiles() ? R.dimen.file_card_height : R.dimen.folder_card_height));
+        } else {
+            card.setMainImageDimensions(getFileWidth(mContext), getFileHeight(mContext));
+        }
         // Apply theme background color behind the icon to override blue background in drawable
         card.getMainImageView().setBackgroundColor(ThemeManager.getInstance(mContext).getLeanbackHeaderColor());
         card.setMainImage(ContextCompat.getDrawable(mContext, PresenterUtils.getIconResIdFor(file)), false);

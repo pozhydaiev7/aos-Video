@@ -46,6 +46,7 @@ import androidx.leanback.widget.RowPresenter;
 import androidx.leanback.widget.VerticalGridPresenter;
 import androidx.core.app.ActivityOptionsCompat;
 
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -163,6 +164,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
     protected static CharSequence[] mSortOrderEntries;
 
     private ArrayObjectAdapter mFilesAdapter;
+    private boolean mHasFiles; // else there are only folders, which are narrower: more columns
     private ListingEngine mListingEngine;
     private View mEmptyView;
     private View mProgressView;
@@ -453,6 +455,31 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
         updateGridViewHolder();
     }
 
+    private int getGridColumns() {
+        return mHasFiles ? 4 : 6;
+    }
+
+    private int getGridColumnWidth() {
+        return getResources().getDimensionPixelSize(mHasFiles ? R.dimen.file_card_width : R.dimen.folder_card_width);
+    }
+
+    /** Fits the columns to what the folder holds. The grid view is kept, and the focus with it. */
+    private void updateGridColumns() {
+        boolean hasFiles = false;
+        for (MetaFile2 file : mListedFiles) {
+            if (!file.isDirectory() && file.getMimeType() != null) {
+                hasFiles = true;
+                break;
+            }
+        }
+        if (hasFiles == mHasFiles) return;
+        mHasFiles = hasFiles;
+        if (mDisplayMode != DisplayMode.GRID) return;
+        mFilesAdapter.clear(); // folders have another size now
+        setGridPresenter(buildGridPresenter());
+        setGridColumns(getGridColumns(), getGridColumnWidth());
+    }
+
     private VerticalGridPresenter buildGridPresenter() {
         final int zoom;
         final boolean focusDimmer;
@@ -463,7 +490,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
             case GRID:
                 zoom = FocusHighlight.ZOOM_FACTOR_LARGE;
                 focusDimmer = false;
-                numberOfColumns = 6;
+                numberOfColumns = getGridColumns();
                 shadowEnabled = true;
                 break;
             case LIST:
@@ -476,7 +503,16 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
                 throw new IllegalArgumentException("Invalid Display Mode! "+mDisplayMode);
         }
 
-        VerticalGridPresenter vgp = new VerticalGridPresenter(zoom, focusDimmer);
+        VerticalGridPresenter vgp = new VerticalGridPresenter(zoom, focusDimmer) {
+            @Override
+            protected void initializeGridViewHolder(ViewHolder vh) {
+                super.initializeGridViewHolder(vh);
+                if (mDisplayMode == DisplayMode.GRID) {
+                    vh.getGridView().setColumnWidth(getGridColumnWidth());
+                    vh.getGridView().setGravity(Gravity.CENTER_HORIZONTAL); // a folder among files
+                }
+            }
+        };
         vgp.setNumberOfColumns(numberOfColumns);
         vgp.setShadowEnabled(shadowEnabled);
         return vgp;
@@ -487,6 +523,11 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
         switch (mDisplayMode) {
             case GRID:
                 filePresenterSelector.addClassPresenter(MetaFile2.class, new PosterImageCardPresenter(getActivity()) {
+                    @Override
+                    protected boolean isAmongFiles() {
+                        return mHasFiles;
+                    }
+
                     @Override
                     public void onBindViewHolder(ViewHolder viewHolder, Object item) {
                         super.onBindViewHolder(viewHolder, item);
@@ -690,6 +731,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
 
             mListedFiles = updateVideosMapAndFileList(mListedFiles, indexedVideosMap); // I'm sorry, but this is specially made for smb to update resume with remotes ones;
 
+            updateGridColumns();
             int positionInAdapter = 0;
             for (MetaFile2 file : mListedFiles) {
                 // Check if the file is already in the adapter and need just to be replaced

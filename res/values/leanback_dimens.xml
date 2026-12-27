@@ -19,8 +19,13 @@
     <dimen name="poster_width">130dip</dimen>
     <dimen name="poster_height">195dip</dimen>
 
-    <dimen name="poster_width_large">208dip</dimen>
-    <dimen name="poster_height_large">130dip</dimen>
+    <!-- pictures of the cards of the file browser, 16:9 for files. With the 53dip of the name below it
+         the card of a folder is square, alone and among files, where it is as high as they are -->
+    <dimen name="file_card_width">208dip</dimen>
+    <dimen name="file_card_height">117dip</dimen>
+    <dimen name="folder_card_width">130dip</dimen>
+    <dimen name="folder_card_height">77dip</dimen>
+    <dimen name="folder_card_width_among_files">170dip</dimen>
 
     <dimen name="trailer_width">160dip</dimen>
     <dimen name="trailer_height">90dip</dimen>
