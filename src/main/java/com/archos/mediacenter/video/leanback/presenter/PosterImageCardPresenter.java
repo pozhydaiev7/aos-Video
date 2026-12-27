@@ -100,7 +100,7 @@ public class PosterImageCardPresenter extends Presenter {
             iconParams.setMargins(iconMargin, iconMargin, iconMargin, iconMargin);
             mWatchedIcon.setLayoutParams(iconParams);
             mCardView.addViewToRoot(mWatchedIcon);
-            mCardView.setMainImageDimensions(getFileWidth(context), getFileHeight(context));
+            mCardView.setMainImageDimensions(getImageWidth(context), getImageHeight(context));
             mCardView.setMainImage(new ColorDrawable(ContextCompat.getColor(context, R.color.lb_basic_card_bg_color)));
             mCardView.getMainImageView().setBackgroundColor(ThemeManager.getInstance(context).getGridItemBackgroundColor());
             mCardView.setFocusable(true);
@@ -157,25 +157,19 @@ public class PosterImageCardPresenter extends Presenter {
             if(!(mImageCardViewTarget.getLastUri()!=null&&mImageCardViewTarget.getLastUri().equals(imageUri) && mImageCardViewTarget.isLastStateError())) {
 
                 mImageCardViewTarget.setLastUri(imageUri);
-                int width = getFileWidth(mContext);
-                int height = getFileHeight(mContext);
+                int width = getImageWidth(mContext);
+                int height = getImageHeight(mContext);
                 mCardView.setMainImageDimensions(width, height);
                 mImageCardViewTarget.setVideoId(videoId);
-
-                // Safe Fidelity Target: request 1.6x resize during decode.
-                // This ensures Picasso doesn't use inSampleSize=2 for w780 sources (780/416 = 1.87 ratio),
-                // preserving full detail for our high-quality software filter.
-                int decodeWidth = (int) (width * 1.6f);
-                int decodeHeight = (int) (height * 1.6f);
 
                 Picasso.get()
                         // must use an Uri here, does not work with path only
                         .load(imageUri)
                         .config(Bitmap.Config.ARGB_8888)
-                        .resize(decodeWidth, decodeHeight)
-                        .centerCrop()
+                        // the whole frame, whatever its shape: nothing of it is cut off
+                        .resize(width, height)
+                        .centerInside()
                         .onlyScaleDown()
-                        .transform(new com.archos.mediacenter.video.picasso.FidelityTransformation(width, height))
                         .noFade()
                         .error(mErrorDrawable)
                         .into(mImageCardViewTarget);
@@ -192,7 +186,7 @@ public class PosterImageCardPresenter extends Presenter {
          */
         public void setResumeInPercent(float resumePointInPercent) {
             // the use of getWidth() below is not very generic, but I tried getMeasuredWidth() and it is sometimes not set yet (race...)
-            mProgressBar.getLayoutParams().width = (int)(getFileWidth(mContext) * resumePointInPercent / 100f);
+            mProgressBar.getLayoutParams().width = (int)(getImageWidth(mContext) * resumePointInPercent / 100f);
             mProgressBar.requestLayout();
         }
 
@@ -204,18 +198,13 @@ public class PosterImageCardPresenter extends Presenter {
         }
     }
 
-    /** Files have the shape of the frame shown on them. */
-    private static int getFileWidth(Context context) {
-        return context.getResources().getDimensionPixelSize(R.dimen.file_card_width);
+    /** The size of the area for the picture, the same on all cards; the name is below it. */
+    private static int getImageWidth(Context context) {
+        return context.getResources().getDimensionPixelSize(R.dimen.browser_card_width);
     }
 
-    private static int getFileHeight(Context context) {
-        return context.getResources().getDimensionPixelSize(R.dimen.file_card_height);
-    }
-
-    /** Whether folders are shown among files: their cards are as high then. */
-    protected boolean isAmongFiles() {
-        return false;
+    private static int getImageHeight(Context context) {
+        return context.getResources().getDimensionPixelSize(R.dimen.browser_card_picture_height);
     }
 
     public PosterImageCardPresenter(Context context) {
@@ -396,14 +385,6 @@ public class PosterImageCardPresenter extends Presenter {
 
     private void bindMetaFile(VideoViewHolder vh, MetaFile2 file) {
         final ImageCardView card = vh.getImageCardView();
-        if (file.isDirectory()) {
-            final Resources r = mContext.getResources();
-            card.setMainImageDimensions(
-                    r.getDimensionPixelSize(isAmongFiles() ? R.dimen.folder_card_width_among_files : R.dimen.folder_card_width),
-                    r.getDimensionPixelSize(isAmongFiles() ? R.dimen.file_card_height : R.dimen.folder_card_height));
-        } else {
-            card.setMainImageDimensions(getFileWidth(mContext), getFileHeight(mContext));
-        }
         // Apply theme background color behind the icon to override blue background in drawable
         card.getMainImageView().setBackgroundColor(ThemeManager.getInstance(mContext).getLeanbackHeaderColor());
         card.setMainImage(ContextCompat.getDrawable(mContext, PresenterUtils.getIconResIdFor(file)), false);
@@ -464,7 +445,7 @@ public class PosterImageCardPresenter extends Presenter {
             // Do not fade-in when loading from cache memory (because it is most likely instantaneous in that case)
             boolean fade = (loadedFrom!= Picasso.LoadedFrom.MEMORY);
             mImageCardView.setMainImage(finalDrawable, false);
-            mImageCardView.setMainImageScaleType(ImageView.ScaleType.CENTER_CROP);
+            mImageCardView.setMainImageScaleType(ImageView.ScaleType.FIT_CENTER);
         }
 
         @Override

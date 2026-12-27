@@ -226,15 +226,6 @@ public class MyVerticalGridFragment extends MyBrandedFragment {
         }
     }
 
-    //ARCHOS ADDED
-    /** Changes the columns of the grid on screen, without a new view as updateGridViewHolder() makes. */
-    public void setGridColumns(int count, int width) {
-        if (mGridViewHolder != null) {
-            mGridViewHolder.getGridView().setNumColumns(count);
-            mGridViewHolder.getGridView().setColumnWidth(width);
-        }
-    }
-
     private void setupFocusSearchListener() {
         BrowseFrameLayout browseFrameLayout = (BrowseFrameLayout) getView().findViewById(
                 R.id.grid_frame);
