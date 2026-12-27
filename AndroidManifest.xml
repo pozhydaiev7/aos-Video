@@ -84,8 +84,8 @@
         android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"
         android:required="false" />
 
-    <!-- Required for SpeechRecognition -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- No voice search here: leanback asks for the microphone if this is declared -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
 
     <queries>
         <intent>
@@ -204,7 +204,7 @@
              query the suggestion cursor. -->
         <provider
             android:name="com.archos.mediacenter.video.browser.SearchProviderVideo"
-            android:authorities="browser.SearchProviderVideocommunity"
+            android:authorities="org.courville.nova.subs.search"
             android:exported="true"
             android:readPermission="android.permission.GLOBAL_SEARCH" />
 
@@ -1254,7 +1254,7 @@
         <!-- ContentProvider for media -->
         <provider
             android:name="com.archos.mediaprovider.video.VideoProvider"
-            android:authorities="com.archos.media.videocommunity;com.archos.media.scrapercommunity"
+            android:authorities="org.courville.nova.subs.videocommunity;org.courville.nova.subs.scrapercommunity"
             android:exported="false" />
         <!-- TV launchers reopen signed, read-only artwork links stored in program rows. -->
         <provider
@@ -1579,103 +1579,29 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.movies.AllMoviesGridActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.animes.AllAnimesGridActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.AllAnimeShowsGridActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.AllTvshowsGridActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.collections.AllCollectionsGridActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.collections.AllAnimeCollectionsGridActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.AnimeShowsByAlphaActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.collections.CollectionActivity"
-            android:exported="true"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.TvshowActivity"
-            android:exported="true"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.TvshowMoreDetailsActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.SeasonActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.movies.MoviesByAlphaActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.movies.MoviesByGenreActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.movies.MoviesByRatingActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.movies.MoviesByYearActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.animes.AnimesByAlphaActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.animes.AnimesByGenreActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.animes.AnimesByRatingActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.animes.AnimesByYearActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.TvshowsByAlphaActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.TvshowsByGenreActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.TvshowsByRatingActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.tvshow.EpisodesByDateActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.VideosByListActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
 
         <activity
@@ -1687,13 +1613,7 @@
             android:name="com.archos.mediacenter.video.leanback.details.VideoDetailsOverlayActivity"
             android:theme="@style/MyLeanbackTheme.Transparent" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.scrapping.ManualVideoScrappingActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.scrapping.ManualShowScrappingActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
         <activity
             android:name="com.archos.mediacenter.video.leanback.filebrowsing.LocalListingActivity"
@@ -1735,28 +1655,9 @@
             android:name="com.archos.mediacenter.video.leanback.network.sshj.SshjListingActivity"
             android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.nonscraped.NonScrapedVideosActivity"
-            android:theme="@style/MyLeanbackTheme" />
 
-        <activity
-            android:name="com.archos.mediacenter.video.leanback.search.VideoSearchActivity"
-            android:exported="true"
-            android:theme="@style/MyLeanbackTheme">
-            <intent-filter>
-                <action android:name="android.intent.action.SEARCH" />
-            </intent-filter>
-            <meta-data
-                android:name="android.app.searchable"
-                android:resource="@xml/androidtv_searchable_video" />
-        </activity>
 
         <!-- Android TV Leanback search provider queried by system search box -->
-        <provider
-            android:name="com.archos.mediacenter.video.leanback.search.VideoSearchProvider"
-            android:authorities="@string/tv_search_authority"
-            android:exported="true"
-            android:readPermission="android.permission.GLOBAL_SEARCH" />
 
 
         <activity

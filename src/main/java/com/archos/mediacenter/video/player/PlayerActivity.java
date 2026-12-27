@@ -855,6 +855,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
         mAudioInfoController = new TrackInfoController(mContext, getLayoutInflater(), menuAnchor, actionBar);
         mAudioInfoController.setListener(this);
         mSubtitleManager = new SubtitleManager(mContext, (ViewGroup)mRootView, getWindow().getWindowManager(),false);
+        mSubtitleManager.setPositionModeListener(this::updateSubtitleLayoutMode);
         mPlayerController.setOnControlBarVisibilityListener(visible -> {
             if (mSubtitleManager != null) {
                 mSubtitleManager.onControlBarVisibilityChanged();
@@ -1408,7 +1409,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 ? mSubtitleManager.getLayoutCategory()
                 : SurfaceController.SUBTITLE_CATEGORY_PLAIN_TEXT;
         boolean useMargins = PreferenceManager.getDefaultSharedPreferences(this)
-                .getBoolean(KEY_SUBTITLE_USE_MARGINS, true);
+                .getBoolean(KEY_SUBTITLE_USE_MARGINS, true)
+                // the top of the screen can only be reached with the black bars in the canvas
+                || (mSubtitleManager != null && mSubtitleManager.getPositionMode() == SubtitleManager.POSITION_TOP);
         if (mSurfaceController != null) {
             mSurfaceController.setSubtitleLayoutMode(category, useMargins);
         }
@@ -4838,6 +4841,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                 mSubtitleInfoController.addTrack(getText(R.string.s_none), false); // first track displayed is none
                 mVideoInfo.nbSubtitles = nbTrack; // nbSubtitles does not capture none track
                 String lang = null;
+                final int[] types = SubtitleTrackClassifier.classify(vMetadata,
+                        PlayerService.getSubtitleTrackLanguages(mContext, vMetadata), vMetadata.getFile().getPath());
                 for (int i = 0; i < nbTrack; ++i) {
                     SubtitleTrack track = vMetadata.getSubtitleTrack(i);
                     if (track == null)
@@ -4849,12 +4854,18 @@ public class PlayerActivity extends AppCompatActivity implements PlayerControlle
                         // language comes from the same external file.
                         lang = isSamiTrack(track) && !TextUtils.isEmpty(track.name)
                                 ? track.name : getExternalTrackLanguage(mContext, track, vMetadata.getFile().getPath());
-                        mSubtitleInfoController.addTrack(lang != null ? lang : getText(R.string.unknown_track_name), true);
+                        mSubtitleInfoController.addTrack(SubtitleTrackClassifier.formatLabel(mContext,
+                                lang != null ? lang : getText(R.string.unknown_track_name), types[i]), true);
                     } else {
                         // internal subtitle get name from name
                         if (log.isDebugEnabled()) log.debug("onSubtitleMetadataUpdated: intsub add track name with name={} replacing language code in {}, disposition={}", track.name, track.language, track.disposition);
                         String format = VideoUtils.getSubtitleFormatLabel(mContext, track.format);
-                        mSubtitleInfoController.addTrack(generateTrackName(mContext, track.name, track.language, format, track.disposition, false), false);
+                        mSubtitleInfoController.addTrack(SubtitleTrackClassifier.formatLabel(mContext,
+                                // the mark comes instead of Nova's own "forced" and of the format: the line is short
+                                types[i] == SubtitleTrackClassifier.TYPE_UNKNOWN
+                                        ? generateTrackName(mContext, track.name, track.language, format, track.disposition, false)
+                                        : generateTrackName(mContext, track.name, track.language, "",
+                                                track.disposition & ~VideoUtils.AV_DISPOSITION_FORCED, false), types[i]), false);
                     }
                 }
                 mSubtitleInfoController.addSeparator();

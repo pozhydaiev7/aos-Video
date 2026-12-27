@@ -31,7 +31,6 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.archos.mediacenter.utils.trakt.Trakt;
 import com.archos.mediacenter.video.R;
-import com.archos.mediacenter.video.leanback.search.VideoSearchActivity;
 import com.archos.mediacenter.video.utils.TraktSigninDialogPreference;
 
 public abstract class LeanbackActivity extends FragmentActivity {
@@ -80,22 +79,5 @@ public abstract class LeanbackActivity extends FragmentActivity {
     public void onPause(){
         super.onPause();
         unregisterReceiver(mTraktRelogBroadcastReceiver);
-    }
-
-    /**
-     * Catch the SEARCH key to launch our search instead of the Android TV general search
-     * @param keyCode
-     * @param event
-     * @return
-     */
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (event.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {
-            Intent intent = new Intent(this, VideoSearchActivity.class);
-            intent.putExtra(VideoSearchActivity.EXTRA_SEARCH_MODE, VideoSearchActivity.SEARCH_MODE_ALL);
-            startActivity(intent);
-            return true;
-        }
-        return super.onKeyDown(keyCode, event); // default
     }
 }

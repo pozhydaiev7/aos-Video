@@ -69,6 +69,7 @@ public class PlayUtils implements IndexHelper.Listener {
     private Context mContext;
     private long mPlaylistId;
     private Video mVideo;
+    private String mFolderPath;
 
     private List<String> listOfSubtitles;
 
@@ -94,11 +95,30 @@ public class PlayUtils implements IndexHelper.Listener {
     }
 
     /**
+     * Starts a video of the file browser where it was left.
+     * @param folderPath the folder it is in, see PlayerService.EXTRA_FOLDER_PATH
+     */
+    static public void startVideoFromFolder(Context context, Video video, String folderPath) {
+        startVideo(context, video, PlayerService.RESUME_FROM_LAST_POS, false, -1, null, -1, folderPath);
+    }
+
+    static public void startVideo(final Context context,
+                                  final Video video,
+                                  final int resume,
+                                  final boolean legacyPlayer,
+                                  final int resumePosition,
+                                  final ExternalPlayerWithResultStarter externalPlayerWithResultStarter,
+                                  final long playlistId) {
+        startVideo(context, video, resume, legacyPlayer, resumePosition, externalPlayerWithResultStarter, playlistId, null);
+    }
+
+    /**
      * Common method to start a video
      * @param context
      * @param resume
      * @param externalPlayerWithResultStarter
      * @param playlistId
+     * @param folderPath the folder of the file browser it is started from, null if from anywhere else
      */
     static public void startVideo(final Context context,
                                   final Video video,
@@ -106,10 +126,12 @@ public class PlayUtils implements IndexHelper.Listener {
                                   final boolean legacyPlayer,
                                   final int resumePosition, //in case we already have resume position. Will only be used by external players
                                   final ExternalPlayerWithResultStarter externalPlayerWithResultStarter, //mxplayer will call onResult after playing video
-                                  final long playlistId)
+                                  final long playlistId,
+                                  final String folderPath)
                                     {
 
         final PlayUtils playUtils = new PlayUtils();
+        playUtils.mFolderPath = folderPath;
         if (video == null) {
             log.warn("startVideo: video is null!");
             Toast.makeText(context, "Error video is null", Toast.LENGTH_SHORT).show();
@@ -383,6 +405,7 @@ public class PlayUtils implements IndexHelper.Listener {
         intent.putExtra(PlayerActivity.RESUME, resume);
         intent.putExtra(PlayerActivity.VIDEO_PLAYER_LEGACY_EXTRA, legacyPlayer);
         intent.putExtra(PlayerService.PLAYLIST_ID, playlistId);
+        if (mFolderPath != null && !externalPlayer) intent.putExtra(PlayerService.EXTRA_FOLDER_PATH, mFolderPath);
 
         ExternalPlayerResultListener.ExternalPositionExtra.setAllPositionExtras(intent,resumePosition );
         if (((Activity) context).isFinishing()) return;

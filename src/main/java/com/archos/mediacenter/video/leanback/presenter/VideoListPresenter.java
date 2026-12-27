@@ -92,7 +92,7 @@ public class VideoListPresenter extends ListPresenter {
             } else {
                 vh.setResumeInPercent(100 * resumeMs / (float) video.getDurationMs());
             }
-            vh.setWatched(video.isWatched());
+            vh.setWatchState(PresenterUtils.isWatched(video), PresenterUtils.isStarted(video));
         } else if (item instanceof Tvshow) {
             Tvshow tvshow = (Tvshow) item;
             final Uri posterUri = tvshow.getPosterUri();
@@ -108,7 +108,7 @@ public class VideoListPresenter extends ListPresenter {
             }
             vh.setContentText(tvshow.getCountString(ArchosUtils.getGlobalContext()));
             vh.setContentTextVisibility(View.VISIBLE);
-            vh.setWatched(tvshow.isWatched());
+            vh.setWatchState(tvshow.isWatched(), false);
         }else if (item instanceof Collection) {
             Collection collection = (Collection) item;
             final Uri posterUri = collection.getPosterUri();
@@ -124,7 +124,7 @@ public class VideoListPresenter extends ListPresenter {
             }
             vh.setContentText(collection.getCountString(ArchosUtils.getGlobalContext()));
             vh.setContentTextVisibility(View.VISIBLE);
-            vh.setWatched(collection.isWatched());
+            vh.setWatchState(collection.isWatched(), false);
         }
     }
 }

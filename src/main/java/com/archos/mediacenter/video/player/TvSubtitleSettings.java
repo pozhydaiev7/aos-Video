@@ -38,7 +38,7 @@ import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.content.ContextCompat;
 
 import com.archos.mediacenter.video.R;
-import com.archos.mediacenter.video.player.SubtitleSettingsModel.ColorTarget;
+import com.archos.mediacenter.video.player.SubtitleSettingsModel.Page;
 import com.archos.mediacenter.video.player.SubtitleSettingsModel.Row;
 import com.archos.mediacenter.video.player.SubtitleSettingsModel.Setting;
 import com.archos.mediacenter.video.player.tvmenu.SubtitleDelayTVPicker;
@@ -49,6 +49,7 @@ import com.archos.mediacenter.video.player.tvmenu.TVPillItem;
 import com.archos.mediacenter.video.player.tvmenu.TVSlaveView;
 import com.archos.mediacenter.video.player.tvmenu.TVUtils;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -63,9 +64,8 @@ import java.util.Set;
  * TVMenuItem rows and SubtitleDelayTVPicker steppers. What the rows are, and how a change is
  * applied and saved, comes from SubtitleSettingsModel (shared with the phone).
  *
- * Two things are new: the pill (TVPillItem) for the choices, and an "Advanced" switch that adds the
- * extra rows below it in the same menu (turning it off only hides them). The color pages replace the
- * menu's content inside the same card; Back (and B / Escape) goes back to the settings with focus on
+ * What is new is the pill (TVPillItem) for the choices. The pages (appearance, and the colors in it)
+ * replace the menu's content inside the same card; Back (and B / Escape) goes one page up with focus on
  * the row that opened the page, and only from the settings does it close the card, which then hands
  * focus back to the card row that opened it (setDiscrete(false)).
  */
@@ -73,7 +73,7 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
 
     /** Rows whose change adds or removes other rows: the menu is rebuilt. */
     private static final Set<String> STRUCTURAL =
-            new HashSet<>(Arrays.asList("mode", "bg", "advanced", "reset"));
+            new HashSet<>(Arrays.asList("mode", "position", "bg", "reset"));
 
     /** The vertical position runs 0..255: the remote moves it by 10, as it always did. */
     private static final int SLIDER_TV_STEP = 1;
@@ -94,8 +94,8 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
     private TVMenu mMenu;
     private PreviewItem mPreview;
     private TVMenuItem mLabelLook;
-    private ColorTarget mColorPage;          // null: the settings themselves
-    private String mReturnFocusId;           // the row that opened the color page
+    private Page mPage;                      // null: the settings themselves
+    private final ArrayDeque<String> mReturnFocusIds = new ArrayDeque<>(); // the rows that opened the pages
     private final Map<String, View> mRowViews = new LinkedHashMap<>(); // focusable rows only, in order
     private final ArrayList<Runnable> mSyncs = new ArrayList<>();
 
@@ -119,7 +119,6 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
         final View main = LayoutInflater.from(mContext).inflate(R.layout.card_dialog_layout, null);
         mCard = (TVCardDialog) main.findViewById(R.id.card_view);
         final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) mCard.getLayoutParams();
-        params.gravity = Gravity.CENTER_HORIZONTAL;
         params.width = wideCardWidth(params.width);
         mCard.setLayoutParams(params); // set before the card is added: the 3D copy takes this width too
 
@@ -134,8 +133,8 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
         mCard.setOnBackListener(new TVCardDialog.OnBackListener() {
             @Override
             public boolean onBack() {
-                if (mColorPage == null) return false; // on the settings: close the card
-                closeColorPage();
+                if (mPage == null) return false; // on the settings: close the card
+                closePage();
                 return true;
             }
         });
@@ -157,6 +156,22 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
         if (first != null) first.requestFocus();
     }
 
+    /**
+     * Keeps the card off the edge the subtitles are at, so that every change is seen on the
+     * subtitle itself and not only on the sample.
+     */
+    private void placeCard() {
+        final int screen = mContext.getResources().getDisplayMetrics().heightPixels;
+        final int position = mManager.supportsUserStyle() ? mManager.getPositionMode() : SubtitleManager.POSITION_BOTTOM;
+        final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) mCard.getLayoutParams();
+        final int free = Math.round(screen * (position == SubtitleManager.POSITION_TOP_OF_VIDEO ? 0.32f : 0.2f));
+        final boolean bottom = position == SubtitleManager.POSITION_BOTTOM;
+        params.gravity = Gravity.CENTER_HORIZONTAL | (bottom ? Gravity.TOP : Gravity.BOTTOM);
+        params.topMargin = bottom ? 0 : free;
+        params.bottomMargin = bottom ? free : 0;
+        mCard.setLayoutParams(params);
+    }
+
     /** The stock width of the card, a bit wider (an explicit width only: match / wrap are left alone). */
     private int wideCardWidth(int stock) {
         if (stock <= 0) return stock;
@@ -167,27 +182,27 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
 
     // ---- pages --------------------------------------------------------------------------------
 
-    private void openColorPage(Row row) {
-        mReturnFocusId = row.id;
-        mColorPage = row.color;
-        populate(mColorPage, null);
+    private void openPage(Row row) {
+        mReturnFocusIds.push(row.id);
+        mPage = row.page;
+        populate(mPage, null);
     }
 
-    private void closeColorPage() {
-        final String focusId = mReturnFocusId;
-        mColorPage = null;
-        mReturnFocusId = null;
-        populate(null, focusId);
+    /** One level up, with the focus on the row that opened the page. */
+    private void closePage() {
+        mPage = mPage.parent;
+        populate(mPage, mReturnFocusIds.poll());
     }
 
     /** (Re)builds the menu for a page. TVMenu.clean() also cleans the 3D copy. */
-    private void populate(ColorTarget page, String focusId) {
+    private void populate(Page page, String focusId) {
         mRowViews.clear();
         mSyncs.clear();
         mMenu.clean();
         mCard.setText(mContext.getString(mModel.getTitleRes(page)));
 
         for (Row row : mModel.rows(page)) addRow(row);
+        placeCard();
 
         // a rebuild (style mode, background, Advanced, Reset) can change what the sample shows, e.g. the
         // "file's own style" caption: redraw it here, onSettingChanged() returns early for these rows
@@ -221,7 +236,7 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
     /** A value changed: rebuild when the rows depend on it, else just refresh what is on screen. */
     private void onSettingChanged(String rowId) {
         if (STRUCTURAL.contains(rowId)) {
-            populate(mColorPage, rowId);
+            populate(mPage, rowId);
             return;
         }
         for (Runnable sync : mSyncs) sync.run();
@@ -230,7 +245,7 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
 
     @Override
     public void onModelChanged() { // the Reset confirmation timed out
-        if (mCard != null && mCard.getVisibility() == View.VISIBLE) populate(mColorPage, currentFocusId());
+        if (mCard != null && mCard.getVisibility() == View.VISIBLE) populate(mPage, currentFocusId());
     }
 
     @SuppressLint("InflateParams")
@@ -266,6 +281,9 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
                 break;
             case COLOR:
                 addColor(row);
+                break;
+            case PAGE:
+                addPage(row);
                 break;
             case ACTION:
                 addAction();
@@ -316,12 +334,13 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
         picker.setStep(slider ? SLIDER_TV_STEP : s.step); // the picker works in hundredths
         picker.setMin(s.min * 100);
         picker.setMax(s.max * 100);
+        if (row.wide) picker.setOkReversesSign(false); // an index in a list: there is no sign to flip
         if (row.signed) {            // a position around 0: OK must not flip the sign, and holding must not jump x100
             picker.setOkReversesSign(false);
             picker.setHoldRamp(true);
         }
         mMenu.addTVMenuItem(picker);
-        picker.setTextViewWidth(mPickerWidth);
+        picker.setTextViewWidth(row.wide ? mPickerWidth * 2 : mPickerWidth);
         picker.setUpdateText(false);
         picker.setText(valueText(row));
         picker.init(s.get() * 100, new SubtitleDelayPickerAbstract.OnDelayChangedListener() {
@@ -374,7 +393,7 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
         item.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openColorPage(row);
+                openPage(row);
             }
         });
         mRowViews.put(row.id, item);
@@ -386,13 +405,25 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
         });
     }
 
+    /** A row that opens a page of more settings. */
+    private void addPage(final Row row) {
+        final TVMenuItem item = mMenu.createAndAddTVMenuItem(mContext.getString(row.labelRes) + " \u203A", false, false);
+        item.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openPage(row);
+            }
+        });
+        mRowViews.put(row.id, item);
+    }
+
     private void addAction() {
         final TVMenuItem item = mMenu.createAndAddTVMenuItem(mContext.getString(mModel.getResetLabelRes()), false, false);
         item.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 mModel.onResetPressed();
-                populate(mColorPage, "reset"); // armed: the label asks again; done: every row is re-read
+                populate(mPage, "reset"); // armed: the label asks again; done: every row is re-read
             }
         });
         mRowViews.put("reset", item);

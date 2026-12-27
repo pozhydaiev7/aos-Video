@@ -112,10 +112,8 @@ import com.archos.mediacenter.video.info.VideoInfoCommonClass;
 import com.archos.mediacenter.video.leanback.CompatibleCursorMapperConverter;
 import com.archos.mediacenter.video.leanback.DetailsBackdropController;
 import com.archos.mediacenter.video.leanback.adapter.object.WebPageLink;
-import com.archos.mediacenter.video.leanback.channels.ChannelManager;
 import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
 import com.archos.mediacenter.video.leanback.filebrowsing.ListingActivity;
-import com.archos.mediacenter.video.leanback.movies.AllMoviesGridFragment;
 import com.archos.mediacenter.video.leanback.overlay.Overlay;
 import com.archos.mediacenter.video.leanback.presenter.PresenterUtils;
 import com.archos.mediacenter.video.leanback.presenter.ScraperImageBackdropPresenter;
@@ -123,15 +121,13 @@ import com.archos.mediacenter.video.leanback.presenter.ScraperImagePosterPresent
 import com.archos.mediacenter.video.leanback.presenter.TrailerPresenter;
 import com.archos.mediacenter.video.leanback.presenter.VideoBadgePresenter;
 import com.archos.mediacenter.video.leanback.presenter.WebLinkPresenter;
-import com.archos.mediacenter.video.leanback.scrapping.ManualVideoScrappingActivity;
-import com.archos.mediacenter.video.leanback.tvshow.TvshowActivity;
-import com.archos.mediacenter.video.leanback.tvshow.TvshowFragment;
 import com.archos.mediacenter.video.leanback.wizard.SubtitlesWizardActivity;
 import com.archos.mediacenter.video.picasso.ThumbnailRequestHandler;
 import com.archos.mediacenter.video.player.PlaybackExitInfo;
 import com.archos.mediacenter.video.player.PlaybackExitInfoCache;
 import com.archos.mediacenter.video.player.PlaybackOriginCache;
 import com.archos.mediacenter.video.player.PlayerActivity;
+import com.archos.mediacenter.video.player.PlayerService;
 import com.archos.mediacenter.video.player.PrivateMode;
 import com.archos.mediacenter.video.ui.NovaProgressDialog;
 import com.archos.mediacenter.video.utils.DbUtils;
@@ -871,37 +867,6 @@ public class VideoDetailsFragment extends DetailsFragmentWithLessTopOffset imple
                     Toast.makeText(getActivity(), R.string.player_err_cantplayvideo, Toast.LENGTH_SHORT).show();
                 }
             }
-            else if (action.getId() == VideoActionAdapter.ACTION_LIST_EPISODES) {
-                if (mVideo instanceof Episode) {
-                    // In this case mVideo is a tvshow Episode
-                    Episode mEpisode = (Episode) mVideo;
-                    // ShowId is obtained via EpisodeTags
-                    EpisodeTags tagsE = (EpisodeTags) mVideo.getFullScraperTags(getActivity());
-                    long mShowId = tagsE.getShowId();
-                    // TvshowLoader is a CursorLoader
-                    TvshowLoader mTvshowLoader = new TvshowLoader(getActivity(), mShowId);
-                    Cursor mCursor = mTvshowLoader.loadInBackground();
-                    if (mCursor != null && mCursor.getCount() > 0) {
-                        mCursor.moveToFirst();
-                        TvshowCursorMapper mTvShowCursorMapper = new TvshowCursorMapper();
-                        mTvShowCursorMapper.bindColumns(mCursor);
-                        Tvshow mTvshow = (Tvshow) mTvShowCursorMapper.bind(mCursor);
-                        final Intent intent = new Intent(getActivity(), TvshowActivity.class);
-                        intent.putExtra(TvshowFragment.EXTRA_TVSHOW, mTvshow);
-                        // Launch next activity with slide animation
-                        // Starting from lollipop we need to give an empty "SceneTransitionAnimation" for this to work
-                        mOverlay.hide(); // hide the top-right overlay else it slides across the screen!
-                        startActivity(intent, ActivityOptions.makeSceneTransitionAnimation(getActivity()).toBundle());
-                        // Delay the finish the "old" activity, else it breaks the animation
-                        mHandler.postDelayed(new Runnable() {
-                            public void run() {
-                                Activity activity = getActivity();
-                                if (activity != null) activity.finish(); // better safe than sorry
-                            }
-                        }, 1000);
-                    }
-                }
-            }
             else if (action.getId() == VideoActionAdapter.ACTION_NEXT_EPISODE) {
                 if (mNextEpisode != null) {
                     Video nextEp = mNextEpisode;
@@ -936,15 +901,7 @@ public class VideoDetailsFragment extends DetailsFragmentWithLessTopOffset imple
             else if (action.getId() == VideoActionAdapter.ACTION_CONFIRM_DELETE) {
                 deleteFile_async(mVideo);
             }
-            else if (action.getId() == VideoActionAdapter.ACTION_SCRAP) {
-                if (!NetworkState.isNetworkConnected(getActivity())) {
-                    Toast.makeText(getActivity(), R.string.scrap_no_network, Toast.LENGTH_SHORT).show();
-                } else {
-                    Intent intent = new Intent(getActivity(), ManualVideoScrappingActivity.class);
-                    intent.putExtra(ManualVideoScrappingActivity.EXTRA_VIDEO, mVideo);
-                    startActivity(intent);
-                }
-            } else if (action.getId() == VideoActionAdapter.ACTION_UNSCRAP) {
+            else if (action.getId() == VideoActionAdapter.ACTION_UNSCRAP) {
                 DbUtils.deleteScraperInfo(getActivity(),mVideo); // TODO should probably be in an async task
             }
             else if (action.getId() == VideoActionAdapter.ACTION_HIDE) {
@@ -2270,7 +2227,8 @@ public class VideoDetailsFragment extends DetailsFragmentWithLessTopOffset imple
         }
         mResumeFromPlayer = true;
         PlaybackOriginCache.put(mVideo, mNextEpisode);
-        PlayUtils.startVideo(getActivity(), mVideo, resume, false,resumePos, this, getActivity().getIntent().getLongExtra(EXTRA_LIST_ID, -1));
+        PlayUtils.startVideo(getActivity(), mVideo, resume, false,resumePos, this, getActivity().getIntent().getLongExtra(EXTRA_LIST_ID, -1),
+                getActivity().getIntent().getStringExtra(PlayerService.EXTRA_FOLDER_PATH));
     }
 
     /** Saves a Poster as default poster for a video and update the current poster */
@@ -2597,7 +2555,6 @@ public class VideoDetailsFragment extends DetailsFragmentWithLessTopOffset imple
                 intent.setPackage(ArchosUtils.getGlobalContext().getPackageName());
                 getActivity().sendBroadcast(intent);
             } else {
-                ChannelManager.refreshChannels(getContext());
                 WatchNextManager.refreshWatchNext(getContext());
             }
         if (numberDeleted!=1) {
@@ -2682,10 +2639,7 @@ public class VideoDetailsFragment extends DetailsFragmentWithLessTopOffset imple
         if (direction != -1) {
             CursorLoader loader = null;
             if (mVideo instanceof Movie) {
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getActivity());
-                String sortOrder = prefs.getString(AllMoviesGridFragment.SORT_PARAM_KEY, MoviesLoader.DEFAULT_SORT);
-                boolean showWatched = prefs.getBoolean(AllMoviesGridFragment.SHOW_WATCHED_KEY, true);
-                loader = new MoviesLoader(getActivity(), sortOrder, showWatched, true, VideoLoader.GRIDVIDEO_THROTTLE, VideoLoader.GRIDVIDEO_THROTTLE_DELAY);
+                loader = new MoviesLoader(getActivity(), MoviesLoader.DEFAULT_SORT, true, true, VideoLoader.GRIDVIDEO_THROTTLE, VideoLoader.GRIDVIDEO_THROTTLE_DELAY);
             }
             else if (mVideo instanceof Episode) {
                 EpisodeTags tags = (EpisodeTags)mVideo.getFullScraperTags(getActivity());

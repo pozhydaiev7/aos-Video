@@ -539,11 +539,11 @@
     <string name="subtitles_credentials_summary">Предоставьте учетные данные Opensubtitles в настройках, чтобы иметь возможность загружать субтитры</string>
     <string name="preferences_languages">Язык загружаемых субтитров</string>
     <string name="summary_list_preference_primary">Выберите язык для загружаемых субтитров</string>
-    <string name="favSubLang_title">Язык субтитров по-умолчанию</string>
+    <string name="favSubLang_title">Предпочитаемый язык субтитров</string>
     <string name="favSubLang_summary">Выберите предпочтительный язык субтитров</string>
     <string name="subtitles_show_full_for_local_audio_title">Показывать субтитры для аудио на локальном языке</string>
     <string name="subtitles_show_full_for_local_audio_summary">Отключено по умолчанию, поэтому только принудительные субтитры автоматически выбираются, когда аудио соответствует вашему языку субтитров; включите чтобы также авто-выбирать полные субтитры</string>
-    <string name="favAudioLang_title">Предпочитаемый язык</string>
+    <string name="favAudioLang_title">Предпочитаемый язык озвучки</string>
     <string name="favAudioLang_summary">Выберите предпочитаемый язык звуковой дорожки</string>
     <string name="prefer_original_audio_track_title">Предпочитать оригинальную звуковую дорожку</string>
     <string name="prefer_original_audio_track_summary">Используйте дорожку, соответствующую языку оригинала фильма или сериала, если такая дорожка есть в вариантах озвучки</string>
@@ -1000,7 +1000,7 @@
     <string name="subtitle_panel_caption_scale">Сохраняет стиль файла и изменяет только размер текста.</string>
     <!-- Notes shown instead of rows when settings cannot apply -->
     <string name="subtitle_panel_note_plain_text">Субтитры в формате простого текста всегда используют ваш стиль.</string>
-    <string name="subtitle_panel_note_graphic">Вы можете изменять размер субтитров к изображению и перемещать их по вертикали. Они остаются в пределах экрана и располагаются над элементами управления воспроизведением, что может ограничивать возможности их настройки.</string>
+    <string name="subtitle_panel_note_graphic">Это субтитры-картинки (PGS/VobSub): шрифт, цвет, контур, фон и позиция сверху к ним не применяются. Можно изменить только размер и сдвинуть их по вертикали.</string>
     <string name="subtitle_panel_note_unsupported">Этот формат субтитров не поддерживает оформление.</string>
     <string name="subtitle_panel_note_none">Субтитры не выбраны.</string>
     <!-- Basic rows -->
@@ -1012,7 +1012,7 @@
     <string name="subtitle_panel_bg_box">Блок</string>
     <string name="subtitle_panel_vertical_position">Вертикальное положение</string>
     <string name="subtitle_panel_scale">Масштаб</string>
-    <string name="subtitle_panel_reset">Сбросить внешний вид</string>
+    <string name="subtitle_panel_reset">Сбросить по умолчанию</string>
     <string name="subtitle_panel_reset_confirm_touch">Нажмите снова, чтобы сбросить</string>
     <string name="subtitle_panel_reset_confirm_tv">Нажмите ОК еще раз для сброса</string>
     <!-- Advanced sections and rows (the same stored value is "Padding" in Line and Box mode) -->
@@ -1038,4 +1038,30 @@
     <!-- Android TV Watch Next -->
     <string name="preferences_enable_watch_next_title">Продолжить просмотр на главном экране</string>
     <string name="preferences_enable_watch_next_summary">В строке «Продолжить просмотр» на Android TV / Google TV отображаются частично просмотренные видео и следующие серии</string>
+    <!-- NOVA Subs additions -->
+    <string name="subtitle_panel_position_mode">Позиция субтитров</string>
+    <string name="subtitle_panel_pos_bottom">Низ экрана</string>
+    <string name="subtitle_panel_pos_top_video">Верх видео</string>
+    <string name="subtitle_panel_pos_top_screen">Верх экрана</string>
+    <string name="subtitle_panel_appearance">Внешний вид</string>
+    <string name="subtitle_panel_font">Шрифт</string>
+    <string name="subtitle_panel_italic">Курсив</string>
+    <string name="subtitle_panel_text_opacity">Непрозрачность текста</string>
+    <string name="subtitle_panel_font_default">По умолчанию</string>
+    <string name="sub_type_preference_title">Какие субтитры выбирать</string>
+    <string name="sub_type_preference_summary">Выбирать полные субтитры или только надписи (форсированные), если дорожек несколько</string>
+    <string name="sub_type_full">Полные</string>
+    <string name="sub_type_forced">Только надписи (форсированные)</string>
+    <string name="sub_track_tag_full">полные</string>
+    <string name="sub_track_tag_forced">надписи</string>
+    <string name="favorites_title">Избранное</string>
+    <string name="favorite_add">Добавить в избранное</string>
+    <string name="favorite_remove">Убрать из избранного</string>
+    <string name="favorite_added">Добавлено в избранное</string>
+    <string name="favorite_removed">Убрано из избранного</string>
+    <string name="favorite_unavailable">Недоступно</string>
+    <string name="file_browser_play_on_click_title">Запускать видео сразу</string>
+    <string name="file_browser_play_on_click_summary">В «Сеть и файлы» нажатие ОК продолжает видео с места остановки. Описание открывается долгим нажатием ОК</string>
+    <string name="return_to_last_folder_title">Возврат в последнюю папку</string>
+    <string name="return_to_last_folder_summary">При входе открывать последнюю папку из «Сеть и файлы», откуда запускалось видео</string>
 </resources>

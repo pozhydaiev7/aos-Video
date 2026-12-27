@@ -36,6 +36,7 @@ import androidx.annotation.NonNull;
 import android.view.KeyEvent;
 import android.view.ViewConfiguration;
 
+import com.archos.mediacenter.video.leanback.favorites.LastFolderReturn;
 import com.archos.mediacenter.video.CustomApplication;
 import com.archos.mediacenter.video.DensityTweak;
 import com.archos.mediacenter.video.EntryActivity;
@@ -46,7 +47,6 @@ import com.archos.mediacenter.video.browser.PermissionChecker;
 import com.archos.mediacenter.video.leanback.settings.VideoSettingsActivity;
 import com.archos.mediacenter.video.utils.ThemeManager;
 import com.archos.mediacenter.video.utils.VideoPreferencesCommon;
-import com.archos.mediacenter.video.leanback.channels.ChannelManager;
 import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
 import com.archos.mediaprovider.video.LoaderUtils;
 
@@ -64,6 +64,7 @@ public class MainActivityLeanback extends LeanbackActivity {
 
     private String mCurrentUiModeLeanback;
     private PermissionChecker mPermissionChecker;
+    private final LastFolderReturn mLastFolderReturn = new LastFolderReturn(this);
     private SharedPreferences.OnSharedPreferenceChangeListener mThemeChangeListener;
 
     private final ActivityResultLauncher<Intent> preferencesLauncher = registerForActivityResult(
@@ -207,7 +208,6 @@ public class MainActivityLeanback extends LeanbackActivity {
         Handler handler = new Handler(Looper.getMainLooper());
         handler.post(() -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ChannelManager.refreshChannels(MainActivityLeanback.this);
                 WatchNextManager.refreshWatchNext(MainActivityLeanback.this);
             } else {
                 Intent intent = new Intent(BootupRecommandationService.UPDATE_ACTION);
@@ -219,6 +219,25 @@ public class MainActivityLeanback extends LeanbackActivity {
         CustomApplication.showChangelogDialog(CustomApplication.getChangelog(this.getApplicationContext()), this);
     }
 
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (!isFinishing()) mLastFolderReturn.onMainScreenShown();
+    }
+
+    @Override
+    public void onPause() {
+        mLastFolderReturn.cancel();
+        super.onPause();
+    }
+
+    @SuppressLint("RestrictedApi") // a public method of Activity, restricted by mistake in ComponentActivity
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) mLastFolderReturn.cancel(); // the user goes somewhere by themself
+        return super.dispatchKeyEvent(event);
+    }
 
     @Override
     protected void onDestroy(){

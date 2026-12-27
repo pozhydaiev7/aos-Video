@@ -71,11 +71,16 @@ import com.archos.mediacenter.video.browser.loader.VideosInFolderLoader;
 import com.archos.mediacenter.video.leanback.DisplayMode;
 import com.archos.mediacenter.video.leanback.details.VideoDetailsActivity;
 import com.archos.mediacenter.video.leanback.details.VideoDetailsFragment;
+import com.archos.mediacenter.video.leanback.favorites.FavoriteMenu;
+import com.archos.mediacenter.video.leanback.favorites.FolderLocation;
+import com.archos.mediacenter.video.leanback.favorites.FolderPath;
+import com.archos.mediacenter.video.leanback.favorites.LastFolderStore;
 import com.archos.mediacenter.video.leanback.overlay.Overlay;
 import com.archos.mediacenter.video.leanback.presenter.ListPresenter;
 import com.archos.mediacenter.video.leanback.presenter.MetaFileListPresenter;
 import com.archos.mediacenter.video.leanback.presenter.PosterImageCardPresenter;
 import com.archos.mediacenter.video.leanback.presenter.VideoListPresenter;
+import com.archos.mediacenter.video.player.PlayerService;
 import com.archos.mediacenter.video.player.PrivateMode;
 import com.archos.mediacenter.video.utils.PlayUtils;
 import com.archos.mediacenter.video.utils.PrivateModeUIHelper;
@@ -100,6 +105,8 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
     private static final String STATE_SELECTED_ITEM_URI = "selected_item_uri";
 
     private Uri mSelectedItemUri;
+    private boolean mFocusLastVideo;    // the focus has to go to the video to continue with
+    private String mLastVideoBefore;    // what lastVideoState() was when a video was opened from here
 
     private final ActivityResultLauncher<Intent> infoLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -118,6 +125,14 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
     public static final String ARG_TITLE = "TITLE";
     public static final String ARG_IS_ROOT = "IS_ROOT";
     public static final String ARG_CREDENTIALS_JUST_PROVIDED = "CREDENTIALS_JUST_PROVIDED";
+    /** FolderPath as json, see getFolderPath() */
+    public static final String ARG_FOLDER_PATH = "FOLDER_PATH";
+    /** Location of the item to put the focus on, see FolderLocation */
+    public static final String ARG_FOCUS_LOCATION = "FOCUS_LOCATION";
+    public static final String ARG_FOCUS_LAST_VIDEO = "FOCUS_LAST_VIDEO";
+
+    /** The setting: OK on a video plays it (default), or shows its details as Nova always did. */
+    public static final String KEY_PLAY_ON_CLICK = "file_browser_play_on_click";
 
     private DisplayMode mDisplayMode;
     private SharedPreferences mPrefs;
@@ -191,6 +206,10 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
 
         if (savedInstanceState != null) {
             mSelectedItemUri = BundleCompat.getParcelable(savedInstanceState, STATE_SELECTED_ITEM_URI, Uri.class);
+        } else {
+            final String focus = getArguments().getString(ARG_FOCUS_LOCATION);
+            if (focus != null) mSelectedItemUri = FolderLocation.toUri(focus);
+            mFocusLastVideo = getArguments().getBoolean(ARG_FOCUS_LAST_VIDEO, false);
         }
 
         updateBackground();
@@ -341,6 +360,15 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
         mOverlay.resume();
         // restore the pending selection once the fragment is visible again (back from
         // details, a sub-directory, or an activity recreation while details was open)
+        if (mLastVideoBefore != null && !mLastVideoBefore.equals(lastVideoState())) {
+            // Something was played since: the player may have gone on to the next files by itself
+            final FolderPath lastFolder = LastFolderStore.getFolder(requireContext());
+            if (lastFolder != null && lastFolder.getLocation().equals(getFolderPath().getLocation())) {
+                mFocusLastVideo = true;
+                focusLastVideo();
+            }
+        }
+        mLastVideoBefore = null;
         if (mSelectedItemUri != null) {
             restoreSelectedItem(mSelectedItemUri);
         }
@@ -458,17 +486,70 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
         ClassPresenterSelector filePresenterSelector = new ClassPresenterSelector();
         switch (mDisplayMode) {
             case GRID:
-                filePresenterSelector.addClassPresenter(MetaFile2.class, new PosterImageCardPresenter(getActivity()));
-                filePresenterSelector.addClassPresenter(Video.class, new PosterImageCardPresenter(getActivity()));
+                filePresenterSelector.addClassPresenter(MetaFile2.class, new PosterImageCardPresenter(getActivity()) {
+                    @Override
+                    public void onBindViewHolder(ViewHolder viewHolder, Object item) {
+                        super.onBindViewHolder(viewHolder, item);
+                        setLongClick(viewHolder, item);
+                    }
+                });
+                // These are files: their own names, whatever title the scraper found for them
+                filePresenterSelector.addClassPresenter(Video.class, new PosterImageCardPresenter(getActivity()) {
+                    @Override
+                    public void onBindViewHolder(ViewHolder viewHolder, Object item) {
+                        super.onBindViewHolder(viewHolder, item);
+                        ((VideoViewHolder) viewHolder).setFileName(((Video) item).getFilenameNonCryptic());
+                        setLongClick(viewHolder, item);
+                    }
+                });
                 break;
             case LIST:
-                filePresenterSelector.addClassPresenter(MetaFile2.class, new MetaFileListPresenter());
-                filePresenterSelector.addClassPresenter(Video.class, new VideoListPresenter(true));
+                filePresenterSelector.addClassPresenter(MetaFile2.class, new MetaFileListPresenter() {
+                    @Override
+                    public void onBindListViewHolder(ListViewHolder viewHolder, Object item) {
+                        super.onBindListViewHolder(viewHolder, item);
+                        setLongClick(viewHolder, item);
+                    }
+                });
+                filePresenterSelector.addClassPresenter(Video.class, new VideoListPresenter(true) {
+                    @Override
+                    public void onBindListViewHolder(ListViewHolder viewHolder, Object item) {
+                        super.onBindListViewHolder(viewHolder, item);
+                        viewHolder.setTitleText(((Video) item).getFilenameNonCryptic());
+                        viewHolder.setContentTextVisibility(View.GONE);
+                        setLongClick(viewHolder, item);
+                    }
+                });
                 break;
             default:
                 throw new IllegalArgumentException("Invalid Display Mode! "+mDisplayMode);
         }
         return filePresenterSelector;
+    }
+
+    /** Holding OK: the favorites menu on a folder, the details on a video. */
+    private void setLongClick(Presenter.ViewHolder viewHolder, Object item) {
+        viewHolder.view.setOnLongClickListener(v -> {
+            if (item instanceof MetaFile2 && ((MetaFile2) item).isDirectory()) {
+                final MetaFile2 directory = (MetaFile2) item;
+                FavoriteMenu.show(requireActivity(), getFolderPath().child(directory.getUri(), directory.getName()), null);
+                return true;
+            }
+            if (item instanceof Video) {
+                mSelectedItemUri = getItemUri(item);
+                openDetailsActivity((Video) item, viewHolder);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** This folder and the ones the user came through. */
+    FolderPath getFolderPath() {
+        final FolderPath path = FolderPath.fromJson(getArguments().getString(ARG_FOLDER_PATH));
+        // The credentials dialog lets the user change the address of a server
+        if (path != null && path.getLocation().equals(FolderLocation.fromUri(mUri))) return path;
+        return FolderPath.root(mUri, getArguments().getString(ARG_TITLE));
     }
 
     private static DisplayMode readDisplayModePref(SharedPreferences prefs) {
@@ -535,7 +616,12 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
 
                     }
                 } else if (item instanceof Video) {
-                    openDetailsActivity((Video) item, itemViewHolder);
+                    if (mPrefs.getBoolean(KEY_PLAY_ON_CLICK, true)) {
+                        mLastVideoBefore = lastVideoState();
+                        PlayUtils.startVideoFromFolder(getActivity(), (Video) item, getFolderPath().toJson());
+                    } else {
+                        openDetailsActivity((Video) item, itemViewHolder);
+                    }
                 } else {
                     throw new IllegalArgumentException("Click on an unexpected item type " + item);
                 }
@@ -547,6 +633,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
         Bundle args = new Bundle();
         args.putParcelable(ARG_URI, directory.getUri());
         args.putString(ARG_TITLE, directory.getName());
+        args.putString(ARG_FOLDER_PATH, getFolderPath().child(directory.getUri(), directory.getName()).toJson());
         ListingFragment newFragment = instantiateNewFragment();
         newFragment.setArguments(args);
 
@@ -668,7 +755,11 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
                 mFilesAdapter.removeItems(positionInAdapter, mFilesAdapter.size() - positionInAdapter);
             }
 
-            restoreSelectedItem(selectedItemUri);
+            if (mFocusLastVideo) {
+                focusLastVideo();
+            } else {
+                restoreSelectedItem(selectedItemUri);
+            }
         }
     }
 
@@ -698,6 +789,34 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
                 return;
             }
         }
+    }
+
+    private String lastVideoState() {
+        return LastFolderStore.getVideo(requireContext()) + " " + LastFolderStore.isVideoFinished(requireContext());
+    }
+
+    /** Puts the focus on the last played video, or on the one after it if that one was watched to its end. */
+    private void focusLastVideo() {
+        final Uri video = LastFolderStore.getVideo(requireContext());
+        if (video == null || mFilesAdapter.size() == 0) return;
+        for (int position = 0; position < mFilesAdapter.size(); position++) {
+            final Object item = mFilesAdapter.get(position);
+            if (!(item instanceof Video) || !isSameFile(video, getItemUri(item))) continue;
+            if (LastFolderStore.isVideoFinished(requireContext()) && position + 1 < mFilesAdapter.size()
+                    && mFilesAdapter.get(position + 1) instanceof Video) {
+                position++;
+            }
+            setSelectedPosition(position, false);
+            mSelectedItemUri = null;
+            break;
+        }
+        mFocusLastVideo = false;
+    }
+
+    /** Both are in this folder, so the name is enough: the rest may be written differently. */
+    private static boolean isSameFile(Uri a, Uri b) {
+        return a.equals(b) || (b != null && a.getLastPathSegment() != null
+                && a.getLastPathSegment().equals(b.getLastPathSegment()));
     }
 
     private Uri getItemUri(Object item) {
@@ -827,6 +946,8 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
         Intent intent = new Intent(getActivity(), VideoDetailsActivity.class);
         intent.putExtra(VideoDetailsFragment.EXTRA_VIDEO, video);
         intent.putExtra(VideoDetailsFragment.EXTRA_FORCE_VIDEO_SELECTION, true);
+        intent.putExtra(PlayerService.EXTRA_FOLDER_PATH, getFolderPath().toJson());
+        mLastVideoBefore = lastVideoState();
         View sourceView = null;
         if (itemViewHolder.view instanceof ImageCardView) {
             sourceView = ((ImageCardView) itemViewHolder.view).getMainImageView();

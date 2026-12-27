@@ -52,7 +52,8 @@ public class PlaybackCreditsRefreshTest {
                 + "provider_duration_ms,provider_credits_ms) VALUES(72,72,'/movie.mp4',3,0,100000,100000,96000)");
         VideoDbInfo file = VideoDbInfo.fromId(app.getContentResolver(), 72);
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(app);
-        prefs.edit().putString(Trakt.KEY_TRAKT_ACCESS_TOKEN, "test").apply();
+        prefs.edit().putString(Trakt.KEY_TRAKT_ACCESS_TOKEN, "test")
+                .putBoolean(PlayerService.KEY_INTRODB_ENABLED, true).apply();
         PlayerService service = Robolectric.buildService(PlayerService.class).get();
         Player player = mock(Player.class);
         when(player.isInPlaybackState()).thenReturn(true);
@@ -112,6 +113,8 @@ public class PlaybackCreditsRefreshTest {
         when(player.getDuration()).thenReturn(100_000);
         when(player.getCurrentPosition()).thenReturn(92_000);
         setField(service, "mPlayer", player);
+        PreferenceManager.getDefaultSharedPreferences(app).edit()
+                .putBoolean(PlayerService.KEY_INTRODB_ENABLED, true).apply();
         setField(service, "mPreferences", PreferenceManager.getDefaultSharedPreferences(app));
         setField(service, "mHandler", new Handler(Looper.getMainLooper()));
         setField(service, "mVideoInfo", file);

@@ -114,7 +114,6 @@ public class PermissionChecker {
                             new String[]{ // MANAGE_EXTERNAL_STORAGE provides READ thus no need to ask both except for legacy code?
                                     Manifest.permission.MANAGE_EXTERNAL_STORAGE,
                                     Manifest.permission.POST_NOTIFICATIONS,
-                                    Manifest.permission.RECORD_AUDIO,
                                     //Manifest.permission.FOREGROUND_SERVICE_DATA_SYNC,
                                     Manifest.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
                             },
@@ -127,8 +126,7 @@ public class PermissionChecker {
                                 activity,
                                 new String[]{ // MANAGE_EXTERNAL_STORAGE provides READ thus no need to ask both except for legacy code?
                                         Manifest.permission.MANAGE_EXTERNAL_STORAGE,
-                                        Manifest.permission.POST_NOTIFICATIONS,
-                                        Manifest.permission.RECORD_AUDIO
+                                        Manifest.permission.POST_NOTIFICATIONS
                                 },
                                 PERM_REQ_MANAGE
                         );
@@ -137,8 +135,7 @@ public class PermissionChecker {
                         ActivityCompat.requestPermissions(
                                 activity,
                                 new String[]{ // MANAGE_EXTERNAL_STORAGE provides READ thus no need to ask both except for legacy code?
-                                        Manifest.permission.MANAGE_EXTERNAL_STORAGE,
-                                        Manifest.permission.RECORD_AUDIO
+                                        Manifest.permission.MANAGE_EXTERNAL_STORAGE
                                 },
                                 PERM_REQ_MANAGE
                         );
@@ -157,7 +154,6 @@ public class PermissionChecker {
                                     Manifest.permission.READ_MEDIA_VIDEO,
                                     Manifest.permission.READ_MEDIA_IMAGES,
                                     Manifest.permission.POST_NOTIFICATIONS,
-                                    Manifest.permission.RECORD_AUDIO,
                                     //Manifest.permission.FOREGROUND_SERVICE_DATA_SYNC,
                                     Manifest.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
                             },
@@ -174,8 +170,7 @@ public class PermissionChecker {
                                 new String[]{
                                         Manifest.permission.READ_MEDIA_VIDEO,
                                         Manifest.permission.READ_MEDIA_IMAGES,
-                                        Manifest.permission.POST_NOTIFICATIONS,
-                                        Manifest.permission.RECORD_AUDIO
+                                        Manifest.permission.POST_NOTIFICATIONS
                                 },
                                 PERM_REQ_RW
                         );
@@ -189,8 +184,7 @@ public class PermissionChecker {
                                     activity,
                                     new String[]{
                                             Manifest.permission.READ_EXTERNAL_STORAGE,
-                                            Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                                            Manifest.permission.RECORD_AUDIO
+                                            Manifest.permission.WRITE_EXTERNAL_STORAGE
                                     },
                                     PERM_REQ_RW
                             );
@@ -202,8 +196,7 @@ public class PermissionChecker {
                             ActivityCompat.requestPermissions(
                                     activity,
                                     new String[]{
-                                            Manifest.permission.READ_EXTERNAL_STORAGE,
-                                            Manifest.permission.RECORD_AUDIO
+                                            Manifest.permission.READ_EXTERNAL_STORAGE
                                     },
                                     PERM_REQ_RW
                             );
@@ -255,8 +248,7 @@ public class PermissionChecker {
             isGranted = true;
         }
         for (int i = 0; i < permissions.length; i++) {
-            // RECORD_AUDIO is optional
-            isGranted = isGranted && (grantResults[i] == PackageManager.PERMISSION_GRANTED || permissions[i].equals(Manifest.permission.RECORD_AUDIO));
+            isGranted = isGranted && grantResults[i] == PackageManager.PERMISSION_GRANTED;
             if (grantResults[i] == PackageManager.PERMISSION_DENIED)
                 log.warn("onRequestPermissionsResult: permission {} not granted", permissions[i]);
             if (grantResults[i] == PackageManager.PERMISSION_GRANTED)

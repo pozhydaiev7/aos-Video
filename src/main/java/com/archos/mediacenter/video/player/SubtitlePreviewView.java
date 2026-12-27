@@ -40,7 +40,7 @@ import com.archos.mediacenter.video.R;
  *     width setting (BorderStyle 3); Box: one box for the text block, padding = the shadow width
  *     setting, plus the outline around the glyphs (BorderStyle 4).</li>
  * </ul>
- * It is an approximation, not libass: the real font comes from the fonts folder, and libass
+ * It is an approximation, not libass: libass
  * sizes a font so ascent + descent equals the font size (approximated here with the default
  * font's metrics). When the file's own style is in force the preview cannot know it, so it says so.
  */
@@ -109,7 +109,8 @@ public class SubtitlePreviewView extends View {
         final float k = shortSide / 720f;
 
         // libass sizes a font so that ascent + descent == FontSize; Android's text size is the em.
-        final Typeface face = mManager.getBold() ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+        final Typeface face = SubtitleFonts.getTypeface(getContext(), mManager.getFontFamily(),
+                mManager.getBold(), mManager.getItalic());
         mFill.setTypeface(face);
         mFill.setTextSize(100f);
         Paint.FontMetrics fm = mFill.getFontMetrics();

@@ -44,7 +44,7 @@ public class SubtitleSettingsModel {
     /** Something changed on its own (the Reset confirmation timed out): redraw the rows. */
     public interface Listener { void onModelChanged(); }
 
-    public enum Type { PILLS, STEPPER, TOGGLE, SLIDER, COLOR, ACTION, NOTE, SECTION, GRID }
+    public enum Type { PILLS, STEPPER, TOGGLE, SLIDER, COLOR, PAGE, ACTION, NOTE, SECTION, GRID }
 
     private static final int P_NONE = 0, P_INT = 1, P_FLOAT = 2, P_BOOL = 3, P_FLOAT_PERCENT = 4;
 
@@ -91,16 +91,26 @@ public class SubtitleSettingsModel {
         }
     }
 
-    /** A color the user can edit. Picking replaces the RGB only: the alpha it already has is kept. */
-    public final class ColorTarget {
-        final String key;
+    /** A page opened from a row; {@code parent} is where Back leads, null for the main page. */
+    public static class Page {
         public final int labelRes;
+        public final Page parent;
+
+        Page(int labelRes, Page parent) {
+            this.labelRes = labelRes;
+            this.parent = parent;
+        }
+    }
+
+    /** A color the user can edit. Picking replaces the RGB only: the alpha it already has is kept. */
+    public final class ColorTarget extends Page {
+        final String key;
         final IntGet get;
         final IntSet set;
 
         ColorTarget(String key, int labelRes, IntGet get, IntSet set) {
+            super(labelRes, mAppearance);
             this.key = key;
-            this.labelRes = labelRes;
             this.get = get;
             this.set = set;
         }
@@ -127,6 +137,10 @@ public class SubtitleSettingsModel {
         public Setting setting;
         public ColorTarget color;
         public int[] options;
+        /** The page a PAGE or COLOR row opens. */
+        public Page page;
+        /** A stepper whose value is a text (a font name): it needs more room than a number. */
+        public boolean wide;
         public Fmt fmt;
         /** A slider whose value is a signed position around 0 (the image-subtitle position). */
         public boolean signed;
@@ -144,11 +158,12 @@ public class SubtitleSettingsModel {
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private Listener mListener;
 
+    private final Page mAppearance = new Page(R.string.subtitle_panel_appearance, null);
+    private final List<String> mFontFamilies;   // index 0 is "", the default font
     private final Setting mSize, mScale, mBold, mBg, mMode, mVpos, mGfxVpos, mGfxScale, mOutlineW, mShadowW, mPadding, mOpacity;
-    private final Setting mAdvancedSetting;
+    private final Setting mFont, mItalic, mPosition, mTextOpacity;
     private final ColorTarget mTextColor, mOutlineColor, mShadowColor, mBackgroundColor;
 
-    private boolean mAdvanced;      // only which rows are shown: turning it off never resets a value
     private boolean mResetArmed;
     private boolean mDraggingVpos;
 
@@ -207,8 +222,19 @@ public class SubtitleSettingsModel {
                 () -> Math.round(m.getPadding()), m::setPadding);
         mOpacity = new Setting(SubtitleManager.KEY_BG_OPACITY, P_INT, 0, 255, 13,
                 m::getBackgroundOpacity, m::setBackgroundOpacity);
-        mAdvancedSetting = new Setting(null, P_NONE, 0, 1, 1,
-                () -> mAdvanced ? 1 : 0, v -> mAdvanced = v != 0);
+        mItalic = new Setting(SubtitleManager.KEY_ITALIC, P_BOOL, 0, 1, 1,
+                () -> m.getItalic() ? 1 : 0, v -> m.setItalic(v != 0));
+        mPosition = new Setting(SubtitleManager.KEY_POSITION_MODE, P_INT, SubtitleManager.POSITION_BOTTOM,
+                SubtitleManager.POSITION_TOP, 1, m::getPositionMode, m::setPositionMode);
+        mFontFamilies = new ArrayList<>();
+        mFontFamilies.add("");
+        mFontFamilies.addAll(SubtitleFonts.getFamilies(context));
+        mFont = new Setting(null, P_NONE, 0, mFontFamilies.size() - 1, 1,
+                () -> Math.max(0, mFontFamilies.indexOf(m.getFontFamily())),
+                v -> {
+                    m.setFontFamily(mFontFamilies.get(v));
+                    mPrefs.edit().putString(SubtitleManager.KEY_FONT_FAMILY, mFontFamilies.get(v)).apply();
+                });
 
         mTextColor = new ColorTarget(SubtitleManager.KEY_COLOR, R.string.subtitle_panel_text_color, m::getColor, m::setColor);
         mOutlineColor = new ColorTarget(SubtitleManager.KEY_OUTLINE_COLOR, R.string.subtitle_panel_outline_color,
@@ -217,6 +243,10 @@ public class SubtitleSettingsModel {
                 m::getShadowColor, m::setShadowColor);
         mBackgroundColor = new ColorTarget(SubtitleManager.KEY_BACKGROUND_COLOR, R.string.subtitle_panel_background_color,
                 m::getBackgroundColor, m::setBackgroundColor);
+        // The alpha of the text color. Never fully transparent: the subtitles would just be gone.
+        mTextOpacity = new Setting(null, P_NONE, 26, 255, 13,
+                () -> mTextColor.get() >>> 24,
+                v -> mTextColor.apply((mTextColor.get() & 0x00FFFFFF) | (v << 24)));
     }
 
     public void setListener(Listener listener) {
@@ -262,8 +292,9 @@ public class SubtitleSettingsModel {
 
     /**
      * First press arms (a label asks for confirmation), second press within 3 s resets: the whole
-     * text style, or, while an image subtitle track is active, only the image-subtitle settings:
-     * position and scale (they have no text style, and the text style is left alone).
+     * appearance, or, while an image subtitle track is active, only the image-subtitle settings:
+     * position and scale (they have no text style, and the text style is left alone). Where text
+     * subtitles are placed and whose style is used are choices of their own and are kept.
      */
     public void onResetPressed() {
         if (!mResetArmed) {
@@ -280,10 +311,13 @@ public class SubtitleSettingsModel {
         }
         // A reset is "forget the saved style, then restore": every key is gone, so the defaults apply.
         final SharedPreferences.Editor e = mPrefs.edit();
-        for (String key : SubtitleManager.STYLE_KEYS) e.remove(key);
+        if (mManager.getEffectiveOverrideMode() == SubtitleManager.OVERRIDE_SCALE_ONLY) {
+            e.remove(SubtitleManager.KEY_FONT_SCALE);           // the only thing this mode offers
+        } else {
+            for (String key : SubtitleManager.APPEARANCE_KEYS) e.remove(key);
+        }
         e.apply();
         mManager.restoreStyle(mPrefs);
-        mManager.setVerticalPosition(mPrefs.getInt(SubtitleManager.KEY_VPOS, mManager.getDefaults().vpos));
     }
 
     /** The label of the Reset row: it asks for a second press while armed. */
@@ -294,16 +328,18 @@ public class SubtitleSettingsModel {
 
     // ---- rows ---------------------------------------------------------------------------------
 
-    /** The title of a page: the color's name on a color page, the panel's title on the main one. */
-    public int getTitleRes(ColorTarget colorPage) {
-        return colorPage != null ? colorPage.labelRes : R.string.subtitle_panel_title;
+    /** The title of a page: its own name, the panel's title for the main one. */
+    public int getTitleRes(Page page) {
+        return page != null ? page.labelRes : R.string.subtitle_panel_title;
     }
 
-    /** The rows of the main page when {@code colorPage} is null, else the color page of that target. */
-    public List<Row> rows(ColorTarget colorPage) {
+    /** The rows of the main page when {@code page} is null, else of that page. */
+    public List<Row> rows(Page page) {
         final ArrayList<Row> rows = new ArrayList<>();
-        if (colorPage != null) {
-            colorRows(rows, colorPage);
+        if (page instanceof ColorTarget) {
+            colorRows(rows, (ColorTarget) page);
+        } else if (page == mAppearance) {
+            appearanceRows(rows);
         } else {
             mainRows(rows);
         }
@@ -344,51 +380,59 @@ public class SubtitleSettingsModel {
         } else {
             rows.add(note("note_plain_text", R.string.subtitle_panel_note_plain_text));
         }
+        rows.add(pills("position", R.string.subtitle_panel_position_mode, mPosition,
+                R.string.subtitle_panel_pos_bottom, R.string.subtitle_panel_pos_top_video, R.string.subtitle_panel_pos_top_screen));
+        // The file's own style keeps its own margins, unless the text was moved to the top
+        if (mode == SubtitleManager.OVERRIDE_CUSTOM || mManager.getPositionMode() != SubtitleManager.POSITION_BOTTOM) {
+            rows.add(slider("vpos", R.string.subtitle_panel_vertical_position, mVpos));
+        }
         if (mode == SubtitleManager.OVERRIDE_SCALE_ONLY) {
             rows.add(stepper("scale", R.string.subtitle_panel_scale, mScale,
                     v -> mContext.getString(R.string.subtitle_panel_value_percent, v)));
+            rows.add(reset());
         } else if (mode == SubtitleManager.OVERRIDE_CUSTOM) {
-            rows.add(stepper("size", R.string.subtitle_panel_font_size, mSize,
-                    v -> mContext.getString(R.string.subtitle_panel_value_pt, v)));
-            rows.add(toggle("bold", R.string.subtitle_panel_bold, mBold));
-            rows.add(pills("bg", R.string.subtitle_panel_background, mBg,
-                    R.string.subtitle_panel_bg_off, R.string.subtitle_panel_bg_line, R.string.subtitle_panel_bg_box));
-            rows.add(slider("vpos", R.string.subtitle_panel_vertical_position, mVpos));
-            rows.add(toggle("advanced", R.string.subtitle_panel_advanced, mAdvancedSetting));
-            if (mAdvanced) advancedRows(rows);
+            final Row r = new Row("appearance", Type.PAGE);
+            r.labelRes = mAppearance.labelRes;
+            r.page = mAppearance;
+            rows.add(r);
         }
-        rows.add(reset());
     }
 
-    /** Appended below the Advanced switch; size, bold, background and position stay above it. */
-    private void advancedRows(List<Row> rows) {
+    /** Font, text, outline, shadow and background: everything about looks, on a page of its own. */
+    private void appearanceRows(List<Row> rows) {
         final Fmt plain = v -> Integer.toString(v);
         final Fmt percent = v -> mContext.getString(R.string.subtitle_panel_value_percent, Math.round(v * 100f / 255f));
         final int bg = mManager.getBgMode();
+        final Row font = stepper("font", R.string.subtitle_panel_font, mFont,
+                v -> v == 0 ? mContext.getString(R.string.subtitle_panel_font_default) : mFontFamilies.get(v));
+        font.wide = true;
+        rows.add(font);
+        rows.add(stepper("size", R.string.subtitle_panel_font_size, mSize,
+                v -> mContext.getString(R.string.subtitle_panel_value_pt, v)));
+        rows.add(toggle("bold", R.string.subtitle_panel_bold, mBold));
+        rows.add(toggle("italic", R.string.subtitle_panel_italic, mItalic));
+        rows.add(color("text_c", mTextColor));
+        rows.add(stepper("text_opacity", R.string.subtitle_panel_text_opacity, mTextOpacity, percent));
         // The same stored widths mean different things per mode (see sync_styles() in sub_format_ssa.c):
         //   Off : outline_width = outline, shadow_width = shadow
         //   Line: padding = box padding (outline / shadow unused)
         //   Box : outline_width = outline around the glyphs, padding = box padding
-        rows.add(section("sec_text", R.string.subtitle_panel_section_text));
-        rows.add(color("text_c", mTextColor));
-        if (bg == SubtitleManager.BG_MODE_BOXED_LINE) {
-            rows.add(section("sec_background", R.string.subtitle_panel_background));
-            rows.add(color("bg_c", mBackgroundColor));
-            rows.add(stepper("opacity", R.string.subtitle_panel_background_opacity, mOpacity, percent));
-            rows.add(stepper("padding", R.string.subtitle_panel_padding, mPadding, plain));
-        } else if (bg == SubtitleManager.BG_MODE_BOXED_BLOCK) {
+        if (bg != SubtitleManager.BG_MODE_BOXED_LINE) {
             rows.add(stepper("outline_w", R.string.subtitle_panel_outline_width, mOutlineW, plain));
             rows.add(color("outline_c", mOutlineColor));
-            rows.add(section("sec_background", R.string.subtitle_panel_background));
-            rows.add(color("bg_c", mBackgroundColor));
-            rows.add(stepper("opacity", R.string.subtitle_panel_background_opacity, mOpacity, percent));
-            rows.add(stepper("padding", R.string.subtitle_panel_padding, mPadding, plain));
-        } else {
-            rows.add(stepper("outline_w", R.string.subtitle_panel_outline_width, mOutlineW, plain));
-            rows.add(color("outline_c", mOutlineColor));
+        }
+        if (bg == SubtitleManager.BG_MODE_FLOATING) {
             rows.add(stepper("shadow_w", R.string.subtitle_panel_shadow_width, mShadowW, plain));
             rows.add(color("shadow_c", mShadowColor));
         }
+        rows.add(pills("bg", R.string.subtitle_panel_background, mBg,
+                R.string.subtitle_panel_bg_off, R.string.subtitle_panel_bg_line, R.string.subtitle_panel_bg_box));
+        if (bg != SubtitleManager.BG_MODE_FLOATING) {
+            rows.add(color("bg_c", mBackgroundColor));
+            rows.add(stepper("opacity", R.string.subtitle_panel_background_opacity, mOpacity, percent));
+            rows.add(stepper("padding", R.string.subtitle_panel_padding, mPadding, plain));
+        }
+        rows.add(reset());
     }
 
     /** Preset grid first (the quick path), the RGB steppers below it (secondary). */
@@ -403,12 +447,6 @@ public class SubtitleSettingsModel {
 
     private Row note(String id, int res) {
         final Row r = new Row(id, Type.NOTE);
-        r.labelRes = res;
-        return r;
-    }
-
-    private Row section(String id, int res) {
-        final Row r = new Row(id, Type.SECTION);
         r.labelRes = res;
         return r;
     }
@@ -447,6 +485,7 @@ public class SubtitleSettingsModel {
         final Row r = new Row(id, Type.COLOR);
         r.labelRes = target.labelRes;
         r.color = target;
+        r.page = target;
         return r;
     }
 

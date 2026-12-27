@@ -260,4 +260,12 @@
         <item>blue</item>
         <item>black</item>
     </string-array>
+    <string-array name="sub_type_preference_entries">
+        <item>@string/sub_type_full</item>
+        <item>@string/sub_type_forced</item>
+    </string-array>
+    <string-array name="sub_type_preference_values">
+        <item>full</item>
+        <item>forced</item>
+    </string-array>
 </resources>

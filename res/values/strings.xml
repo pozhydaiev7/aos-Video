@@ -1101,7 +1101,7 @@
 
     <!-- Notes shown instead of rows when settings cannot apply -->
     <string name="subtitle_panel_note_plain_text">Plain-text subtitles always use your style.</string>
-    <string name="subtitle_panel_note_graphic">You can resize image subtitles and move them vertically. They stay within the screen and above playback controls, which may limit adjustments.</string>
+    <string name="subtitle_panel_note_graphic">These are image subtitles (PGS/VobSub): font, colors, outline, background and the position at the top do not apply. You can only resize them and move them vertically.</string>
     <string name="subtitle_panel_note_unsupported">This subtitle format can\'t be styled.</string>
     <string name="subtitle_panel_note_none">No subtitle selected.</string>
 
@@ -1114,7 +1114,7 @@
     <string name="subtitle_panel_bg_box">Box</string>
     <string name="subtitle_panel_vertical_position">Vertical position</string>
     <string name="subtitle_panel_scale">Scale</string>
-    <string name="subtitle_panel_reset">Reset appearance</string>
+    <string name="subtitle_panel_reset">Reset to default</string>
     <string name="subtitle_panel_reset_confirm_touch">Tap again to reset</string>
     <string name="subtitle_panel_reset_confirm_tv">Press OK again to reset</string>
 
@@ -1148,4 +1148,30 @@
     <!-- Android TV Watch Next -->
     <string name="preferences_enable_watch_next_title">Continue Watching on home screen</string>
     <string name="preferences_enable_watch_next_summary">Show partially watched videos and next episodes in the Android TV / Google TV Continue Watching row</string>
+    <!-- NOVA Subs additions -->
+    <string name="subtitle_panel_position_mode">Subtitle position</string>
+    <string name="subtitle_panel_pos_bottom">Bottom of screen</string>
+    <string name="subtitle_panel_pos_top_video">Top of video</string>
+    <string name="subtitle_panel_pos_top_screen">Top of screen</string>
+    <string name="subtitle_panel_appearance">Appearance</string>
+    <string name="subtitle_panel_font">Font</string>
+    <string name="subtitle_panel_italic">Italic</string>
+    <string name="subtitle_panel_text_opacity">Text opacity</string>
+    <string name="subtitle_panel_font_default">Default</string>
+    <string name="sub_type_preference_title">Preferred subtitle type</string>
+    <string name="sub_type_preference_summary">Choose full subtitles or forced/signs only when multiple tracks share a language</string>
+    <string name="sub_type_full">Full (default)</string>
+    <string name="sub_type_forced">Forced / signs only</string>
+    <string name="sub_track_tag_full">full</string>
+    <string name="sub_track_tag_forced">forced</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorite_add">Add to Favorites</string>
+    <string name="favorite_remove">Remove from Favorites</string>
+    <string name="favorite_added">Added to Favorites</string>
+    <string name="favorite_removed">Removed from Favorites</string>
+    <string name="favorite_unavailable">Unavailable</string>
+    <string name="file_browser_play_on_click_title">Play videos at once</string>
+    <string name="file_browser_play_on_click_summary">In Network &amp; Files, OK resumes the video where it was left. Hold OK for its details</string>
+    <string name="return_to_last_folder_title">Return to last folder</string>
+    <string name="return_to_last_folder_summary">Reopen the last folder from Network &amp; Files where a video was successfully started</string>
 </resources>

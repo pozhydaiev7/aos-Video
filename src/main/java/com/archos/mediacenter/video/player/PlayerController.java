@@ -236,6 +236,9 @@ public class PlayerController implements View.OnTouchListener, OnGenericMotionLi
     // for getControlBarClearanceAbove(). Cleared in detachWindow() to avoid leaking the view.
     @SuppressLint("StaticFieldLeak")
     private static View          sControlBarView;
+    /** The title at the top of the screen, for getTitleClearanceBelow(). Cleared with sControlBarView. */
+    @SuppressLint("StaticFieldLeak")
+    private static View          sTitleView;
     // Tallest height control_bar reached since it was last shown. The bar's height jitters while
     // visible (seek spinner toggling, remaining-time text length), and subtitles
     // must not follow that jitter, so clearance is computed from this sticky value instead.
@@ -333,6 +336,7 @@ public class PlayerController implements View.OnTouchListener, OnGenericMotionLi
 
         mVideoTitleBar = inflater.inflate(R.layout.video_title, null);
         mVideoTitle = mVideoTitleBar.findViewById(R.id.video_title);
+        sTitleView = mVideoTitle;
         mVideoEndTime = mVideoTitleBar.findViewById(R.id.video_end_time);
         // Default to GONE, enable it if you want it
         mVideoTitleBar.setVisibility(View.GONE);
@@ -897,6 +901,17 @@ public class PlayerController implements View.OnTouchListener, OnGenericMotionLi
         return Math.max(refBottom - barTop, 0);
     }
 
+    /** Pixels of the top of {@code reference} covered by the title while the controls are shown. */
+    public static int getTitleClearanceBelow(View reference) {
+        if (!mControlBarShowing || reference == null || sTitleView == null) return 0;
+        if (!sTitleView.isShown() || !sTitleView.isLaidOut() || !reference.isLaidOut()) return 0;
+        final int[] titleLoc = new int[2];
+        final int[] refLoc = new int[2];
+        sTitleView.getLocationOnScreen(titleLoc);
+        reference.getLocationOnScreen(refLoc);
+        return Math.max(titleLoc[1] + sTitleView.getHeight() - refLoc[1], 0);
+    }
+
     public static boolean isControlBarShowing() {
         return mControlBarShowing;
     }
@@ -927,6 +942,7 @@ public class PlayerController implements View.OnTouchListener, OnGenericMotionLi
         mControllerViewLeft=null;
         mControllerViewRight=null;
         sControlBarView = null;
+        sTitleView = null;
         sControlBarMaxHeight = 0;
     }
 

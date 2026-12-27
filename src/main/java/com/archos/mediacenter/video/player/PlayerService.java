@@ -53,6 +53,7 @@ import androidx.core.content.IntentCompat;
 import androidx.preference.PreferenceManager;
 import androidx.core.app.NotificationCompat;
 
+import com.archos.mediascraper.AutoScrapeService;
 import com.archos.environment.ArchosFeatures;
 import com.archos.filecorelibrary.FileUtils;
 import com.archos.mediacenter.filecoreextension.UriUtils;
@@ -68,11 +69,11 @@ import com.archos.mediacenter.utils.videodb.PlaybackWatched;
 import com.archos.mediacenter.utils.videodb.VideoDbInfo;
 import com.archos.mediacenter.video.CustomApplication;
 import com.archos.mediacenter.video.R;
+import com.archos.mediacenter.video.leanback.favorites.LastFolderStore;
 import com.archos.mediacenter.video.browser.BootupRecommandationService;
 import com.archos.mediacenter.video.browser.TorrentObserverService;
 import com.archos.mediacenter.video.browser.adapters.object.Video;
 import com.archos.mediacenter.video.browser.subtitlesmanager.SubtitleManager;
-import com.archos.mediacenter.video.leanback.channels.ChannelManager;
 import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
 import com.archos.mediacenter.video.utils.MiscUtils;
 import com.archos.mediacenter.video.utils.VideoMetadata;
@@ -141,6 +142,9 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
 
     public static final boolean AUDIO_SPEED_ON_THE_FLY = true;
     public static final boolean USE_NONETRACK_IF_SUB_LANG_NOT_FOUND = false;
+    /** The folder of the file browser the video is started from (FolderPath as json), absent if from anywhere else. */
+    public static final String EXTRA_FOLDER_PATH = "folder_path";
+
     public static final int RESUME_NO = 0;
     public static final int RESUME_FROM_LAST_POS = 1;
     public static final int RESUME_FROM_BOOKMARK = 2;
@@ -318,7 +322,6 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
     public static final String KEY_ORIGINAL_TORRENT_URL = "original_torrent_uri";
 
     private static final String KEY_HIDE_SUBTITLES = "subtitles_hide_default";
-    private static final String KEY_SHOW_FULL_SUBTITLES_FOR_LOCAL_AUDIO = "subtitles_show_full_for_local_audio";
     private static final String KEY_NETWORK_BOOKMARKS = "network_bookmarks";
     private static final String KEY_SUBTITLES_FAVORITE_LANGUAGE = "favSubLang";
     private static final String KEY_AUDIO_TRACK_FAVORITE_LANGUAGE = "favAudioLang";
@@ -335,7 +338,7 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
     private boolean firstTimeAudioCalled = true;
 
     private boolean mHideSubtitles = false;
-    private boolean mShowFullSubsForLocalAudio = false;
+    private boolean mPreferForcedSubtitles = false;
     private int mNewSubtitleTrack;
     private boolean mAudioSubtitleNeedUpdate;
     private Intent mIntent;
@@ -639,7 +642,8 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
         mNightModeOn = mPreferences.getBoolean(KEY_AUDIO_FILT_NIGHT, false);
         mForceSingleRepeatMode = isDemoMode;
         mHideSubtitles = mPreferences.getBoolean(KEY_HIDE_SUBTITLES, false);
-        mShowFullSubsForLocalAudio = mPreferences.getBoolean(KEY_SHOW_FULL_SUBTITLES_FOR_LOCAL_AUDIO, false);
+        mPreferForcedSubtitles = SubtitleTrackClassifier.PREF_FORCED.equals(
+                mPreferences.getString(SubtitleTrackClassifier.PREF_KEY, SubtitleTrackClassifier.PREF_FULL));
         mPlayMode = mPreferences.getInt(KEY_PLAY_MODE, PLAYMODE_SINGLE);
         // Any start clears the binge-transition flag; onCompletion re-sets it when auto-advancing.
         mArrivedViaBingeTransition = false;
@@ -1279,6 +1283,10 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
         mIndexHelper.writeVideoInfo(videoInfo, mNetworkBookmarksEnabled);
     }
 
+    private Uri currentFileUri() {
+        return mVideoInfo != null && mVideoInfo.uri != null ? mVideoInfo.uri : mUri;
+    }
+
     public void saveVideoStateIfReady(){
         if(mIndexHelper!=null) {
             if ((mPlayerState != PlayerState.INIT && mPlayerState != PlayerState.PREPARING)) {// if it has really been played at least once, otherwise it would overwrite lastresume with 0
@@ -1289,6 +1297,8 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
                 if (log.isDebugEnabled()) log.debug("saveVideoStateIfReady: source={} position={} completed={}",
                         mPlaybackSession.selectedSource, resumePosition, mPlaybackSession.completed);
                 if (mVideoInfo != null && !PrivateMode.isActive()) {
+                    LastFolderStore.onVideoStopped(this, currentFileUri(), PlaybackWatched.reached(resumePosition,
+                            getEffectiveDurationMs(), getCreditsStartMs(), mPlaybackSession.completed));
                     mVideoInfo.resume = resumePosition;
                     mVideoInfo.creditsStartMs = getCreditsStartMs();
                     int duration = mPlayer.getDuration();
@@ -1318,7 +1328,6 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
                             };
                         } else {
                             afterDbWrite = () -> {
-                                mHandler.post(() -> ChannelManager.refreshChannels(appContext));
                                 WatchNextManager.refreshWatchNext(appContext);
                             };
                         }
@@ -1594,7 +1603,7 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
     // Recap has no separate toggle: it is skipped automatically when this toggle is on AND we
     // are genuinely binge-watching (PLAYMODE_BINGE on an auto-advanced episode), see autoSkipIfNeeded.
     public static final String KEY_INTRODB_ENABLED = "introdb_enabled";
-    public static final boolean DEFAULT_INTRODB_ENABLED = true;
+    public static final boolean DEFAULT_INTRODB_ENABLED = AutoScrapeService.ONLINE_INFO; // it is asked online too
     // When on (and KEY_INTRODB_ENABLED is also on), seek past intro/outro segments automatically
     // instead of showing the interactive skip prompt. Off by default to preserve the prompt UX.
     public static final String KEY_INTRODB_AUTO_SKIP = "introdb_auto_skip";
@@ -2141,6 +2150,8 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
             updateNowPlayingState();
         }
         mPlaybackSession.completed = true;
+        // Now, not with the rest of the state: the file browser is back on screen before that is saved
+        if (!PrivateMode.isActive()) LastFolderStore.onVideoStopped(this, currentFileUri(), true);
         evaluateWatched(true);
         if (playNextInternal(true)) {
             if (log.isDebugEnabled()) log.debug("onCompletion: we have a new video");
@@ -2321,6 +2332,10 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
         mPlayOnResume = true;
         if (state == PlayerController.STATE_NORMAL) {
             if (log.isDebugEnabled()) log.debug("onPlay: PlayerController.STATE_NORMAL -> startTrakt()");
+            if (!mPlaybackSession.played && !PrivateMode.isActive()) {
+                LastFolderStore.onVideoStarted(this,
+                        mIntent != null ? mIntent.getStringExtra(EXTRA_FOLDER_PATH) : null, currentFileUri());
+            }
             mPlaybackSession.played = true;
             startTrakt();
         } else {
@@ -2558,11 +2573,15 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
                         isSelectedAudioTrackOutsideLanguage(vMetadata, currentLocaleLanguage);
                 Integer defaultExternalTextTrack = mHideSubtitles ? null
                         : selectDefaultExternalTextSubtitleTrack(vMetadata);
-                if (mHideSubtitles) {
+                Integer preferredTrack = mHideSubtitles ? null : selectPreferredSubtitleTrack(vMetadata);
+                if (preferredTrack != null) {
+                    mVideoInfo.subtitleTrack = preferredTrack;
+                    if (log.isDebugEnabled()) log.debug("onSubtitleMetadataUpdated: selected track {} in the favorite language {}", preferredTrack, mSubsFavoriteLanguage);
+                } else if (mHideSubtitles) {
                     Integer forcedTrack = selectForcedSubtitleTrack(vMetadata);
                     mVideoInfo.subtitleTrack = Objects.requireNonNullElse(forcedTrack, noneTrack);
                     if (log.isDebugEnabled()) log.debug("onSubtitleMetadataUpdated: hide regular subtitles -> selected forced track {}", mVideoInfo.subtitleTrack);
-                } else if (!mShowFullSubsForLocalAudio && selectedAudioIsInCurrentLocale
+                } else if (selectedAudioIsInCurrentLocale
                         && ISO639codes.isFavoriteLanguageMatch(mSubsFavoriteLanguage, currentLocaleLanguage)) {
                     Integer forcedTrack = selectForcedSubtitleTrack(vMetadata);
                     mVideoInfo.subtitleTrack = Objects.requireNonNullElse(forcedTrack,
@@ -2819,6 +2838,53 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
             }
         }
         return null;
+    }
+
+    /**
+     * The track to show by the settings: in the favorite language and of the wanted type (full or
+     * signs only). Without a track of that type, another one of the same language. Null when there
+     * is nothing in the favorite language: the caller then does what it always did.
+     */
+    private @Nullable Integer selectPreferredSubtitleTrack(VideoMetadata videoMetadata) {
+        final int nbTrack = videoMetadata.getSubtitleTrackNb();
+        final String videoPath = videoMetadata.getFile().getPath();
+        final int[] types = SubtitleTrackClassifier.classify(videoMetadata,
+                getSubtitleTrackLanguages(getApplicationContext(), videoMetadata), videoPath);
+        Integer best = null;
+        int bestScore = -1;
+        for (int i = 0; i < nbTrack; i++) {
+            if (!isSubtitleTrackInLanguage(videoMetadata, i, mSubsFavoriteLanguage)) continue;
+            final VideoMetadata.SubtitleTrack track = videoMetadata.getSubtitleTrack(i);
+            int score;
+            if (mPreferForcedSubtitles) {
+                score = types[i] == SubtitleTrackClassifier.TYPE_FORCED ? 8 : 0;
+            } else {
+                score = types[i] == SubtitleTrackClassifier.TYPE_FULL ? 8
+                        : types[i] == SubtitleTrackClassifier.TYPE_UNKNOWN ? 4 : 0;
+            }
+            // within a type: the Chinese variant of the settings, then what the file marks as default
+            if (ISO639codes.titleMatchesChineseVariant(mSubsFavoriteLanguage, track.name)) score += 2;
+            if ((track.disposition & VideoUtils.AV_DISPOSITION_DEFAULT) != 0) score += 1;
+            if (score > bestScore) {
+                bestScore = score;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** The language of every subtitle track as a two letter code, an empty string if unknown. */
+    static String[] getSubtitleTrackLanguages(Context context, VideoMetadata videoMetadata) {
+        final String[] languages = new String[videoMetadata.getSubtitleTrackNb()];
+        for (int i = 0; i < languages.length; i++) {
+            final VideoMetadata.SubtitleTrack track = videoMetadata.getSubtitleTrack(i);
+            if (track == null) continue;
+            final String code = extractLanguageCode(track.isExternal
+                    ? getExternalTrackLanguage(context, track, videoMetadata.getFile().getPath())
+                    : ISO639codes.getLanguageNameForLetterCode(track.language));
+            languages[i] = code == null ? "" : code;
+        }
+        return languages;
     }
 
     private @Nullable Integer selectForcedSubtitleTrack(VideoMetadata videoMetadata) {

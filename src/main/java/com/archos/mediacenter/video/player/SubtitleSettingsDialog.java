@@ -38,7 +38,7 @@ import androidx.preference.PreferenceManager;
 
 import com.archos.mediacenter.video.R;
 import com.archos.mediacenter.video.info.VideoInfoCommonClass;
-import com.archos.mediacenter.video.player.SubtitleSettingsModel.ColorTarget;
+import com.archos.mediacenter.video.player.SubtitleSettingsModel.Page;
 
 /**
  * The phone's subtitle settings, in the player's usual dialog: an AlertDialog hung from the top, a
@@ -57,8 +57,8 @@ public class SubtitleSettingsDialog extends AlertDialog
     private SubtitleSettingsPhoneRows mRows;
     private SubtitlePreviewView mPreview;
     private ScrollView mScroll;
-    private TextView mBack;             // visible on the color page: up to the settings
-    private ColorTarget mColorPage;     // null: the settings themselves
+    private TextView mBack;             // visible on the inner pages: one level up
+    private Page mPage;                 // null: the settings themselves
     private int mSettingsScrollY;
 
     public SubtitleSettingsDialog(Context context, SubtitleManager subtitleManager) {
@@ -90,11 +90,10 @@ public class SubtitleSettingsDialog extends AlertDialog
         if (!SubtitleManager.supportsUserStyle(mSubtitleManager.getSubtitleKind())) mPreview.setVisibility(View.GONE);
         mScroll = view.findViewById(R.id.sp_scroll);
         mBack = view.findViewById(R.id.sp_back);
-        mBack.setText(context.getString(R.string.back_to_title, context.getString(mModel.getTitleRes(null))));
         mBack.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showPage(null); // same as Back: up to the settings
+                showPage(mPage.parent); // same as Back: one level up
             }
         });
         mRows = new SubtitleSettingsPhoneRows((ViewGroup) view.findViewById(R.id.sp_rows), mModel, this);
@@ -111,8 +110,8 @@ public class SubtitleSettingsDialog extends AlertDialog
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (mColorPage != null) {
-                    showPage(null);   // one level up: the settings
+                if (mPage != null) {
+                    showPage(mPage.parent);   // one level up
                 } else {
                     cancel();         // the usual dismissal
                 }
@@ -120,10 +119,14 @@ public class SubtitleSettingsDialog extends AlertDialog
         });
     }
 
-    private void showPage(final ColorTarget target) {
-        if (target != null && mColorPage == null) mSettingsScrollY = mScroll.getScrollY();
-        mColorPage = target;
+    private void showPage(final Page target) {
+        if (target != null && mPage == null) mSettingsScrollY = mScroll.getScrollY();
+        mPage = target;
         mBack.setVisibility(target != null ? View.VISIBLE : View.GONE);
+        if (target != null) {
+            mBack.setText(getContext().getString(R.string.back_to_title,
+                    getContext().getString(mModel.getTitleRes(target.parent))));
+        }
         setTitle(mModel.getTitleRes(target));
         mRows.show(target);
         mScroll.post(new Runnable() {
@@ -158,7 +161,7 @@ public class SubtitleSettingsDialog extends AlertDialog
     // ---- SubtitleSettingsPhoneRows.Callbacks / SubtitleSettingsModel.Listener -------------------
 
     @Override
-    public void onOpenColor(ColorTarget target) {
+    public void onOpenPage(Page target) {
         showPage(target);
     }
 

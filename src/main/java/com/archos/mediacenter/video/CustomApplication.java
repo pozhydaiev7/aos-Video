@@ -51,6 +51,8 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.preference.PreferenceManager;
 
+import com.archos.mediacenter.video.leanback.MainActivityLeanback;
+import com.archos.mediacenter.video.leanback.favorites.LastFolderReturn;
 import com.archos.environment.ArchosFeatures;
 import com.archos.environment.ArchosUtils;
 import com.archos.environment.NetworkState;
@@ -913,6 +915,20 @@ public class CustomApplication extends Application implements DefaultLifecycleOb
 
         // register lifecycle observer
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(@NonNull android.app.Activity activity) {
+                if (!(activity instanceof EntryActivity) && !(activity instanceof MainActivityLeanback)) {
+                    LastFolderReturn.onOtherScreenShown();
+                }
+            }
+            @Override public void onActivityCreated(@NonNull android.app.Activity activity, android.os.Bundle state) {}
+            @Override public void onActivityStarted(@NonNull android.app.Activity activity) {}
+            @Override public void onActivityPaused(@NonNull android.app.Activity activity) {}
+            @Override public void onActivityStopped(@NonNull android.app.Activity activity) {}
+            @Override public void onActivitySaveInstanceState(@NonNull android.app.Activity activity, @NonNull android.os.Bundle state) {}
+            @Override public void onActivityDestroyed(@NonNull android.app.Activity activity) {}
+        });
 
         sInstance = this;
 
@@ -1807,6 +1823,7 @@ public class CustomApplication extends Application implements DefaultLifecycleOb
     @Override
     public void onStart(@NonNull LifecycleOwner owner) {
         isForeground = true;
+        LastFolderReturn.onAppEntered();
         // Handle foreground state
         if (log.isDebugEnabled()) log.debug("onStart: lifecycle app now in ForeGround");
         handleForeGround(true);

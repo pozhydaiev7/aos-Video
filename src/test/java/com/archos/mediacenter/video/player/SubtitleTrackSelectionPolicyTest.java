@@ -80,37 +80,37 @@ public class SubtitleTrackSelectionPolicyTest {
     }
 
     @Test
-    public void testSpecTable_Row1_EnglishNative_FullAndForced_SelectsForcedOnly() throws Exception {
+    public void testSpecTable_Row1_EnglishNative_FullAndForced_SelectsFull() throws Exception {
         // Active audio: English | System locale: English | favSubLang: English | Hide: off
-        // Available: English full (0); English forced (1) -> Expected: English forced (1)
+        // Available: English full (0); English forced (1) -> Expected: English full (0), the wanted type by default
         VideoMetadata vMetadata = createMetadata(
                 new AudioFixture("English", "eng", 1, true),
                 new SubFixture("English Full", "eng", "", 0, false, 0),
                 new SubFixture("English Forced", "eng", "", 64, false, 0)
         );
         int sub = runSubtitleSelection(vMetadata, 0, "en", "en", false);
-        assertEquals("English native with full and forced must select forced only", 1, sub);
+        assertEquals("English native with full and forced must select full", 0, sub);
     }
 
     @Test
-    public void testSpecTable_Row2_EnglishNative_FullOnly_SelectsNone() throws Exception {
+    public void testSpecTable_Row2_EnglishNative_FullOnly_SelectsFull() throws Exception {
         // Active audio: English | System locale: English | favSubLang: English | Hide: off
-        // Available: English full (0) -> Expected: None (-1)
+        // Available: English full (0) -> Expected: English full (0)
         VideoMetadata vMetadata = createMetadata(
                 new AudioFixture("English", "eng", 1, true),
                 new SubFixture("English Full", "eng", "", 0, false, 0)
         );
         int sub = runSubtitleSelection(vMetadata, 0, "en", "en", false);
-        assertEquals("English native with full subtitles only must select none", -1, sub);
+        assertEquals("English native with full subtitles only must select them", 0, sub);
     }
 
     @Test
-    public void testSpecTable_Row2_ShowFullSubsForLocalAudioEnabled_SelectsFullTrack() throws Exception {
-        // Same fixture as Row 2, but with "Show subtitles for local-language audio" enabled:
-        // the native-speaker suppression is skipped, falling through to the normal favSubLang scan.
+    public void forcedTypePreferred_SelectsForcedTrack() throws Exception {
+        // Same fixture as Row 1, but with "signs only" as the wanted type
         VideoMetadata vMetadata = createMetadata(
                 new AudioFixture("English", "eng", 1, true),
-                new SubFixture("English Full", "eng", "", 0, false, 0)
+                new SubFixture("English Full", "eng", "", 0, false, 0),
+                new SubFixture("English Forced", "eng", "", 64, false, 0)
         );
         VideoDbInfo videoInfo = new VideoDbInfo();
         videoInfo.audioTrack = 0;
@@ -121,38 +121,38 @@ public class SubtitleTrackSelectionPolicyTest {
         setPrivateField(mService, "mVideoInfo", videoInfo);
         setPrivateField(mService, "mSubsFavoriteLanguage", "en");
         setPrivateField(mService, "mHideSubtitles", false);
-        setPrivateField(mService, "mShowFullSubsForLocalAudio", true);
+        setPrivateField(mService, "mPreferForcedSubtitles", true);
         setPrivateField(mService, "firstTimeSubCalled", true);
         setPrivateField(mService, "mIsPreparingSubs", false);
 
         mService.onSubtitleMetadataUpdated(vMetadata, -1);
 
-        assertEquals("Enabling the preference must select the full track instead of none", 0, videoInfo.subtitleTrack);
+        assertEquals("The forced track must be selected when it is the wanted type", 1, videoInfo.subtitleTrack);
     }
 
     @Test
-    public void testSpecTable_Row3_FrenchNative_FullAndForced_SelectsForcedOnly() throws Exception {
+    public void testSpecTable_Row3_FrenchNative_FullAndForced_SelectsFull() throws Exception {
         // Active audio: French | System locale: French | favSubLang: French | Hide: off
-        // Available: French full (0); French forced (1) -> Expected: French forced (1)
+        // Available: French full (0); French forced (1) -> Expected: French full (0), the wanted type by default
         VideoMetadata vMetadata = createMetadata(
                 new AudioFixture("French", "fra", 1, true),
                 new SubFixture("French Full", "fra", "", 0, false, 0),
                 new SubFixture("French Forced", "fra", "", 64, false, 0)
         );
         int sub = runSubtitleSelection(vMetadata, 0, "fr", "fr", false);
-        assertEquals("French native with full and forced must select forced only", 1, sub);
+        assertEquals("French native with full and forced must select full", 0, sub);
     }
 
     @Test
-    public void testSpecTable_Row4_FrenchNative_FullOnly_SelectsNone() throws Exception {
+    public void testSpecTable_Row4_FrenchNative_FullOnly_SelectsFull() throws Exception {
         // Active audio: French | System locale: French | favSubLang: French | Hide: off
-        // Available: French full (0) -> Expected: None (-1)
+        // Available: French full (0) -> Expected: French full (0)
         VideoMetadata vMetadata = createMetadata(
                 new AudioFixture("French", "fra", 1, true),
                 new SubFixture("French Full", "fra", "", 0, false, 0)
         );
         int sub = runSubtitleSelection(vMetadata, 0, "fr", "fr", false);
-        assertEquals("French native with full subtitles only must select none", -1, sub);
+        assertEquals("French native with full subtitles only must select them", 0, sub);
     }
 
     @Test

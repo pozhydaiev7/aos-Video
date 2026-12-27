@@ -22,6 +22,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.core.content.IntentCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentTransaction;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.net.Uri;
@@ -31,7 +32,10 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.ViewConfiguration;
 
+import com.archos.mediacenter.video.R;
 import com.archos.mediacenter.video.leanback.SingleFragmentActivity;
+import com.archos.mediacenter.video.leanback.favorites.FolderLocation;
+import com.archos.mediacenter.video.leanback.favorites.FolderPath;
 import com.archos.mediacenter.video.leanback.network.ftp.FtpListingActivity;
 import com.archos.mediacenter.video.leanback.network.smb.SmbListingActivity;
 import com.archos.mediacenter.video.leanback.network.smbj.SmbjListingActivity;
@@ -67,6 +71,15 @@ public abstract  class ListingActivity extends SingleFragmentActivity {
      * True if credentials were just entered right before launching the listing
      */
     public static final String EXTRA_CREDENTIALS_JUST_PROVIDED = "CREDENTIALS_JUST_PROVIDED";
+
+    /** FolderPath (as json) of the folder to start with: the folders above it are known then. */
+    public static final String EXTRA_FOLDER_PATH = "FOLDER_PATH";
+
+    /** True if Back in the first folder goes to the folder above it, up to the top of EXTRA_FOLDER_PATH. */
+    public static final String EXTRA_CLIMB = "CLIMB";
+
+    /** True to put the focus on the video to continue with, see LastFolderStore. */
+    public static final String EXTRA_FOCUS_LAST_VIDEO = "FOCUS_LAST_VIDEO";
 
     /**
      * Get the fragment to start with
@@ -180,6 +193,8 @@ public abstract  class ListingActivity extends SingleFragmentActivity {
         args.putParcelable(ListingFragment.ARG_URI, (Parcelable)getStartingUri());
         args.putString(ListingFragment.ARG_TITLE, getStartingName());
         args.putBoolean(ListingFragment.ARG_IS_ROOT, true); // this is the first fragment in the activity
+        args.putString(ListingFragment.ARG_FOLDER_PATH, getIntent().getStringExtra(EXTRA_FOLDER_PATH));
+        args.putBoolean(ListingFragment.ARG_FOCUS_LAST_VIDEO, getIntent().getBooleanExtra(EXTRA_FOCUS_LAST_VIDEO, false));
         if (getIntent().hasExtra(EXTRA_CREDENTIALS_JUST_PROVIDED)) {
             args.putBoolean(ListingFragment.ARG_CREDENTIALS_JUST_PROVIDED,
                     getIntent().getBooleanExtra(EXTRA_CREDENTIALS_JUST_PROVIDED, false));
@@ -213,7 +228,7 @@ public abstract  class ListingActivity extends SingleFragmentActivity {
                 MultiBackHintManager.getInstance(ListingActivity.this).onBackPressed();
 
                 boolean popped = getSupportFragmentManager().popBackStackImmediate();
-                if (!popped) {
+                if (!popped && !climb()) {
                     setEnabled(false);
                     getOnBackPressedDispatcher().onBackPressed();
                     setEnabled(true);
@@ -225,6 +240,33 @@ public abstract  class ListingActivity extends SingleFragmentActivity {
                 mBackStartedAt = 0;
             }
         });
+    }
+
+    /**
+     * Replaces the first folder with the one above it, the focus on the folder that was left.
+     * @return false if there is none or it is not wanted (EXTRA_CLIMB)
+     */
+    private boolean climb() {
+        if (!getIntent().getBooleanExtra(EXTRA_CLIMB, false)) return false;
+        final Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+        if (!(current instanceof ListingFragment)) return false;
+        final FolderPath left = ((ListingFragment) current).getFolderPath();
+        final FolderPath parent = left.parent();
+        final Uri uri = parent == null ? null : FolderLocation.toUri(parent.getLocation());
+        if (uri == null) return false;
+        final Bundle args = new Bundle();
+        args.putParcelable(ListingFragment.ARG_URI, uri);
+        args.putString(ListingFragment.ARG_TITLE, parent.getTitle());
+        args.putBoolean(ListingFragment.ARG_IS_ROOT, true);
+        args.putString(ListingFragment.ARG_FOLDER_PATH, parent.toJson());
+        args.putString(ListingFragment.ARG_FOCUS_LOCATION, left.getLocation());
+        final ListingFragment fragment = getStartingFragment();
+        fragment.setArguments(args);
+        getSupportFragmentManager().beginTransaction()
+                .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_CLOSE)
+                .replace(R.id.fragment_container, fragment, "fragment_0")
+                .commit();
+        return true;
     }
 
     public void notifyFileDeleted(Uri file) {

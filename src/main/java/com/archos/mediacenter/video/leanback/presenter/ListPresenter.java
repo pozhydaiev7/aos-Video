@@ -50,7 +50,7 @@ public abstract class ListPresenter extends Presenter {
         final private TextView mContentTv;
         final private PicassoImageViewTarget mImageViewTarget;
         final private View mProgressBar;
-        final private View mWatchedIcon;
+        final private ImageView mWatchedIcon;
         final private View mPinnedIcon;
 
         public ListViewHolder(Context context) {
@@ -139,8 +139,10 @@ public abstract class ListPresenter extends Presenter {
                 mProgressBar.requestLayout();
             }
         }
-        public void setWatched(boolean value) {
-            mWatchedIcon.setVisibility( value ? View.VISIBLE : View.GONE);
+        /** The mark in the corner: a check when watched, a half filled circle when only started. */
+        public void setWatchState(boolean watched, boolean started) {
+            mWatchedIcon.setImageResource(PresenterUtils.getWatchMark(watched, started));
+            mWatchedIcon.setVisibility(watched || started ? View.VISIBLE : View.GONE);
         }
 
         public void setPinned(boolean value) {

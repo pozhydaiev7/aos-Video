@@ -151,7 +151,7 @@ android {
         }
     }
     defaultConfig {
-        applicationId = "org.courville.nova"
+        applicationId = "org.courville.nova.subs"
         generatedDensities = []
         minSdkVersion 23
         targetSdkVersion 36
@@ -174,7 +174,12 @@ android {
         println("defaultConfig archivesBaseName : " + archivesNameValue)
         println("defaultConfig versionName : " + versionName)
         println("defaultConfig versionCode : " + versionCode)
-        if (keystorePropertiesFile.exists()) signingConfig = signingConfigs.release
+        // Without a keystore of our own every build is signed with the debug key: it installs over the previous one
+        signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+        if (project.hasProperty("abi")) {
+            // -Pabi=armeabi-v7a: for one processor only, each of the four brings about 20 MB of libraries
+            ndk { abiFilters project.property("abi") }
+        }
         if (project.hasProperty("sponsor")) {
             buildConfigField "boolean", "ENABLE_SPONSOR", "true"
         } else {
@@ -199,7 +204,7 @@ android {
         }
         resValue "string", "tv_search_authority", applicationId + ".leanback.search.VideoSearchProvider"
         resValue "string", "VERSION_NAME", versionName
-        resValue "string", "APP_INFO", "Nova v" + versionName + " (" + applicationId + ")"
+        resValue "string", "APP_INFO", "NOVA Subs v" + versionName + " (" + applicationId + ")"
     }
     bundle {
         language {

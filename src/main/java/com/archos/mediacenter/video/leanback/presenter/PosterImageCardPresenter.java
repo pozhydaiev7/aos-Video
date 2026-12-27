@@ -34,6 +34,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -79,6 +80,7 @@ public class PosterImageCardPresenter extends Presenter {
 
     public class VideoViewHolder extends ViewHolder {
         private final View mOccurenciesView;
+        private final ImageView mWatchedIcon;
         private CustomImageCardview mCardView;
         private View mProgressBar;
         private PicassoImageCardViewTarget mImageCardViewTarget;
@@ -90,6 +92,14 @@ public class PosterImageCardPresenter extends Presenter {
             mCardView = (CustomImageCardview)view;
 
             mCardView.addViewToRoot(mOccurenciesView);
+            // A view of its own, not a layer of the poster: files without a poster have the mark too
+            mWatchedIcon = new ImageView(context);
+            final FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            final int iconMargin = context.getResources().getDimensionPixelSize(R.dimen.watched_mark_margin);
+            iconParams.setMargins(iconMargin, iconMargin, iconMargin, iconMargin);
+            mWatchedIcon.setLayoutParams(iconParams);
+            mCardView.addViewToRoot(mWatchedIcon);
             mCardView.setMainImageDimensions(getWidth(context), getHeight(context));
             mCardView.setMainImage(new ColorDrawable(ContextCompat.getColor(context, R.color.lb_basic_card_bg_color)));
             mCardView.getMainImageView().setBackgroundColor(ThemeManager.getInstance(context).getGridItemBackgroundColor());
@@ -114,6 +124,26 @@ public class PosterImageCardPresenter extends Presenter {
                 mOccurenciesView.setVisibility(View.INVISIBLE);
             ((TextView)mOccurenciesView.findViewById(R.id.occurencies_text_view)).setText(String.valueOf(occurencies));
         }
+
+        /** The mark in the corner: a check when watched, a half filled circle when only started. */
+        public void setWatchState(boolean watched, boolean started) {
+            mWatchedIcon.setImageResource(PresenterUtils.getWatchMark(watched, started));
+        }
+
+        /** A file name gets two lines: episodes often differ only at the end of it. */
+        public void setFileName(String name) {
+            mCardView.setTitleText(name);
+            mCardView.setContentText("");
+            setTitleLines(2);
+        }
+
+        void setTitleLines(int lines) {
+            final TextView title = mCardView.findViewById(R.id.title_text);
+            final View content = mCardView.findViewById(R.id.content_text);
+            if (title != null) title.setMaxLines(lines);
+            if (content != null) content.setVisibility(lines > 1 ? View.GONE : View.VISIBLE);
+        }
+
         public ImageCardView getImageCardView() {
             return mCardView;
         }
@@ -257,8 +287,8 @@ public class PosterImageCardPresenter extends Presenter {
             progress = (int) ((double) resumeMs / (double) durationMs * 100);
         if (DBG) Log.d(TAG, "bindVideo: resumeMs " + resumeMs + ", durationMs " +
                 durationMs + ", progess " + progress + "%");
-        // setup the trakt flag BEFORE the poster because it is handled in a strange way in the ImageCardViewTarget
-        vh.mImageCardViewTarget.setWatchedFlag(video.isWatched() || video.getResumeMs() == PlayerActivity.LAST_POSITION_END || (video.getCreditsStartMs() < 0 && video.reachedWatchBoundary()));
+        vh.setWatchState(PresenterUtils.isWatched(video), PresenterUtils.isStarted(video));
+        vh.setTitleLines(1);
 
         Uri posterUri = video.getPosterUri();
         boolean isLarge= false;
@@ -294,8 +324,7 @@ public class PosterImageCardPresenter extends Presenter {
                 }
             } else {
                 // Non indexed case
-                card.setTitleText(video.getFilenameNonCryptic());
-                card.setContentText("");
+                vh.setFileName(video.getFilenameNonCryptic());
             }
         }
          if (posterUri!=null) {
@@ -328,8 +357,7 @@ public class PosterImageCardPresenter extends Presenter {
     private void bindTvshow(VideoViewHolder vh, Tvshow tvshow) {
         final ImageCardView card = vh.getImageCardView();
 
-        // setup the watched flag BEFORE the poster because it is handled in a strange way in the ImageCardViewTarget
-        vh.mImageCardViewTarget.setWatchedFlag(tvshow.isWatched());
+        vh.setWatchState(tvshow.isWatched(), false);
 
         card.setTitleText(tvshow.getName());
 
@@ -357,8 +385,7 @@ public class PosterImageCardPresenter extends Presenter {
     private void bindCollection(VideoViewHolder vh, Collection collection) {
         final ImageCardView card = vh.getImageCardView();
 
-        // setup the watched flag BEFORE the poster because it is handled in a strange way in the ImageCardViewTarget
-        vh.mImageCardViewTarget.setWatchedFlag(collection.isWatched());
+        vh.setWatchState(collection.isWatched(), false);
 
         card.setTitleText(collection.getName());
 
@@ -383,10 +410,9 @@ public class PosterImageCardPresenter extends Presenter {
         card.getMainImageView().setBackgroundColor(ThemeManager.getInstance(mContext).getLeanbackHeaderColor());
         card.setMainImage(ContextCompat.getDrawable(mContext, PresenterUtils.getIconResIdFor(file)), false);
         card.setMainImageScaleType(ImageView.ScaleType.CENTER);
-        card.setTitleText(file.getName());
-        card.setContentText("");
+        vh.setFileName(file.getName());
         vh.setOccurencies(0);
-
+        vh.setWatchState(false, false);
     }
 
     @Override
@@ -396,7 +422,6 @@ public class PosterImageCardPresenter extends Presenter {
 
     public class PicassoImageCardViewTarget implements Target {
         final private ImageCardView mImageCardView;
-        private boolean mWatchedFlag;
         private boolean mPinnedFlag;
         private long mVideoId;
         private Uri mLastImageUri;
@@ -416,10 +441,6 @@ public class PosterImageCardPresenter extends Presenter {
             mImageCardView = imageCardView;
         }
 
-        public void setWatchedFlag(boolean watched) {
-            mWatchedFlag = watched;
-        }
-
         public void setPinnedFlag(boolean pinned) {
             mPinnedFlag = pinned;
         }
@@ -429,14 +450,9 @@ public class PosterImageCardPresenter extends Presenter {
             mIsLastStateError = false;
             Drawable posterDrawable = new BitmapDrawable(mContext.getResources(), bitmap);
             Drawable finalDrawable;
-            if (mWatchedFlag || mPinnedFlag) {
+            if (mPinnedFlag) {
                 ArrayList<Drawable> layer = new ArrayList<>();
                 layer.add(posterDrawable);
-                if (mWatchedFlag) {
-                    BitmapDrawable icon = (BitmapDrawable) ContextCompat.getDrawable(mContext, R.drawable.watched_icon_corner);
-                    icon.setGravity(Gravity.TOP | Gravity.END);
-                    layer.add(icon);
-                }
                 if (mPinnedFlag) {
                     BitmapDrawable icon = (BitmapDrawable) ContextCompat.getDrawable(mContext, R.drawable.pinned_icon_corner);
                     icon.setGravity(Gravity.TOP | Gravity.START);

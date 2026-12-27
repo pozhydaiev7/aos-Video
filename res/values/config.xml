@@ -19,10 +19,16 @@
     <!-- box padding, used by the Boxed Line / Boxed Block backgrounds (separate from outline and shadow) -->
     <integer name="subtitle_default_padding">2</integer>
     <bool name="subtitle_default_bold">false</bool>
+    <bool name="subtitle_default_italic">false</bool>
+    <!-- 0 = Bottom of screen, 1 = Top of video, 2 = Top of screen -->
+    <integer name="subtitle_default_position_mode">0</integer>
 
     <!-- colors are #AARRGGBB -->
     <color name="subtitle_default_text_color">#FFFFFFFF</color>
     <color name="subtitle_default_outline_color">#FF000000</color>
     <color name="subtitle_default_shadow_color">#AA000000</color>
     <color name="subtitle_default_background_color">#FF000000</color>
+    <!-- favorite folders on the main screen: wider than a box, for the path under the name -->
+    <dimen name="favorite_width">200dp</dimen>
+    <dimen name="watched_mark_margin">3dp</dimen>
 </resources>

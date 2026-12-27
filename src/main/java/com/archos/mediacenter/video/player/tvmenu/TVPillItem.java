@@ -114,6 +114,27 @@ public class TVPillItem extends LinearLayout implements TVSlaveView {
         if (notify && changed && mListener != null) mListener.onSelected(i);
     }
 
+    /** Long labels get smaller side margins first, then a smaller text: a choice must not be cut off. */
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (mSegments.isEmpty() || w == oldw) return;
+        final int room = (w - getPaddingLeft() - getPaddingRight()) / mSegments.size();
+        float widest = 0;
+        for (TextView seg : mSegments) {
+            widest = Math.max(widest, android.text.Layout.getDesiredWidth(seg.getText(), seg.getPaint())
+                    * mTextSizePx / seg.getTextSize());
+        }
+        final int padH = Math.max(dp(4), Math.min(dp(12), (int) (room - widest) / 2));
+        final float scale = Math.min(1f, (room - 2 * padH - 1) / Math.max(1f, widest));
+        post(() -> {
+            for (TextView seg : mSegments) {
+                seg.setPadding(padH, dp(8), padH, dp(8));
+                seg.setTextSize(TypedValue.COMPLEX_UNIT_PX, mTextSizePx * scale);
+            }
+        });
+    }
+
     private void applySelection() {
         for (int i = 0; i < mSegments.size(); i++) mSegments.get(i).setSelected(i == mSelected);
         if (mSlave != null) {

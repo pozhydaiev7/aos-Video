@@ -57,7 +57,6 @@ import com.archos.filecorelibrary.NetworkInitialization;
 import com.archos.mediacenter.video.CustomApplication;
 import com.archos.mediacenter.video.R;
 import com.archos.mediacenter.video.utils.CodecDiscovery;
-import com.archos.mediacenter.video.utils.SubtitleFontsFolderSync;
 import com.archos.mediacenter.video.utils.VideoMetadata;
 import com.archos.mediacenter.video.utils.VideoPreferencesCommon;
 import com.archos.medialib.IMediaPlayer;
@@ -584,7 +583,7 @@ public class Player implements IPlayerControl,
     }
 
     // Reads the custom-fonts-folder settings and pushes them into the native engine.
-    // fontsFolder goes through SubtitleFontsFolderSync.getFontsStorePath() rather than
+    // fontsFolder goes through SubtitleFonts.getFontsPath() rather than
     // reading KEY_SUBTITLE_FONTS_FOLDER directly, since that pref is only refreshed when
     // Settings is opened or the folder is (re)picked.
     //
@@ -617,7 +616,7 @@ public class Player implements IPlayerControl,
         // comment), so a null here still needs to reach the engine to clear out whatever
         // a previous video may have left set -- guarding this on non-null would let a
         // stale folder from an earlier video silently keep applying to this one.
-        String fontsFolder = SubtitleFontsFolderSync.getFontsStorePath(mContext);
+        String fontsFolder = SubtitleFonts.getFontsPath(mContext);
         mSubtitleEngine.setFontsFolder(fontsFolder);
     }
 

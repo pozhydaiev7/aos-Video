@@ -31,7 +31,7 @@ import android.widget.TextView;
 import androidx.appcompat.widget.SwitchCompat;
 
 import com.archos.mediacenter.video.R;
-import com.archos.mediacenter.video.player.SubtitleSettingsModel.ColorTarget;
+import com.archos.mediacenter.video.player.SubtitleSettingsModel.Page;
 import com.archos.mediacenter.video.player.SubtitleSettingsModel.Row;
 
 import java.util.HashMap;
@@ -46,8 +46,8 @@ import java.util.List;
 final class SubtitleSettingsPhoneRows {
 
     interface Callbacks {
-        /** A color row was tapped: the dialog shows that color's page. */
-        void onOpenColor(ColorTarget target);
+        /** A color or "Appearance" was tapped: the dialog shows its page. */
+        void onOpenPage(Page page);
 
         /** The rows were re-read from the model: the sample strip is redrawn. */
         void onRefreshed();
@@ -59,7 +59,7 @@ final class SubtitleSettingsPhoneRows {
     private final Callbacks mCallbacks;
     private final HashMap<String, View> mViews = new HashMap<>();
     private final Handler mHandler = new Handler(Looper.getMainLooper());
-    private ColorTarget mColorPage;
+    private Page mPage;
     private boolean mBinding;
 
     SubtitleSettingsPhoneRows(ViewGroup rows, SubtitleSettingsModel model, Callbacks callbacks) {
@@ -69,9 +69,9 @@ final class SubtitleSettingsPhoneRows {
         mCallbacks = callbacks;
     }
 
-    /** Shows a page from scratch: the settings (null) or the page of a color. */
-    void show(ColorTarget colorPage) {
-        mColorPage = colorPage;
+    /** Shows a page from scratch: the settings (null) or the one a row opened. */
+    void show(Page page) {
+        mPage = page;
         mViews.clear();
         mRows.removeAllViews();
         refresh();
@@ -83,7 +83,7 @@ final class SubtitleSettingsPhoneRows {
 
     /** Re-reads everything from the model. */
     void refresh() {
-        final List<Row> rows = mModel.rows(mColorPage);
+        final List<Row> rows = mModel.rows(mPage);
         mBinding = true;
         try {
             final HashSet<String> ids = new HashSet<>();
@@ -182,7 +182,17 @@ final class SubtitleSettingsPhoneRows {
                 v.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View c) {
-                        mCallbacks.onOpenColor(((Row) v.getTag()).color);
+                        mCallbacks.onOpenPage(((Row) v.getTag()).page);
+                    }
+                });
+                break;
+            }
+            case PAGE: {
+                v = inflate(R.layout.subtitle_row_action);
+                v.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View c) {
+                        mCallbacks.onOpenPage(((Row) v.getTag()).page);
                     }
                 });
                 break;

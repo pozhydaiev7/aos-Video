@@ -64,19 +64,13 @@ import com.archos.mediacenter.utils.trakt.TraktService;
 import com.archos.mediacenter.video.BuildConfig;
 import com.archos.mediacenter.video.CustomApplication;
 import com.archos.mediacenter.video.R;
+import com.archos.mediacenter.video.player.SubtitleTrackClassifier;
 import com.archos.mediacenter.video.UiChoiceDialog;
 import com.archos.mediacenter.video.browser.loader.MoviesLoader;
 import com.archos.mediacenter.video.leanback.LeanbackActivity;
-import com.archos.mediacenter.video.leanback.MainFragment;
 import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
-import com.archos.mediacenter.video.leanback.animes.AllAnimesGridFragment;
-import com.archos.mediacenter.video.leanback.animes.AnimesSortOrderEntry;
-import com.archos.mediacenter.video.leanback.movies.AllMoviesGridFragment;
-import com.archos.mediacenter.video.leanback.movies.MoviesSortOrderEntry;
 import com.archos.mediacenter.video.leanback.settings.VideoSettingsLicencesActivity;
 import com.archos.mediacenter.video.leanback.settings.VideoSettingsMoreLeanbackActivity;
-import com.archos.mediacenter.video.leanback.tvshow.AllTvshowsGridFragment;
-import com.archos.mediacenter.video.leanback.tvshow.TvshowsSortOrderEntry;
 import com.archos.mediacenter.video.tvshow.AnimeShowSortOrderEntries;
 import com.archos.mediacenter.video.tvshow.TvshowSortOrderEntries;
 import com.archos.mediacenter.video.utils.credentialsmanager.CredentialsManagerPreferenceActivity;
@@ -205,7 +199,6 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
     public static final String KEY_AUDIO_INTERFACE_CHOICE = "audio_interface_choice";
     public static final String KEY_AUDIO_DECODER_CHOICE = "audio_decoder_choice";
     public static final String KEY_SUBTITLES_HIDE = "subtitles_hide_default";
-    public static final String KEY_SUBTITLES_SHOW_FULL_FOR_LOCAL_AUDIO = "subtitles_show_full_for_local_audio";
     // KEY_SUBTITLE_FONTS_FOLDER stores a plain filesystem path to this app's private
     // fonts store dir (SubtitleFontsFolderSync.getFontsStoreDir(), under getFilesDir())
     // that native code reads directly -- NOT the user-facing folder they picked. That's
@@ -288,7 +281,7 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
     private Preference mAdvancedQuitPreference = null;
     private Preference mLeanbackUiScreen = null;
     private ListPreference mSubtitlesFavLangPreferences = null;
-    private CheckBoxPreference mSubtitlesShowFullForLocalAudioPreference = null;
+    private ListPreference mSubtitlesTypePreference = null;
     private ListPreference mUiLang = null;
     private MultiSelectListPreference mSubtitlesDownloadLanguagePreferences = null;
     private ListPreference mTMDbScraperLanguagePreferences = null;
@@ -903,6 +896,9 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
             });
         }
 
+        final Preference scraperCategory = findPreference(KEY_SCRAPER_CATEGORY);
+        if (scraperCategory != null) scraperCategory.setVisible(AutoScrapeService.ONLINE_INFO);
+
         mUiLang = (ListPreference) findPreference(KEY_UI_LANG);
         if (mUiLang != null) {
             UiLanguageListEntries.clear();
@@ -1141,10 +1137,10 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
             mSubtitlesFavLangPreferences.setSelectable(!doHide);
         }
 
-        mSubtitlesShowFullForLocalAudioPreference = (CheckBoxPreference) findPreference(KEY_SUBTITLES_SHOW_FULL_FOR_LOCAL_AUDIO);
-        if (mSubtitlesShowFullForLocalAudioPreference != null) {
-            mSubtitlesShowFullForLocalAudioPreference.setEnabled(!doHide);
-            mSubtitlesShowFullForLocalAudioPreference.setSelectable(!doHide);
+        mSubtitlesTypePreference = (ListPreference) findPreference(SubtitleTrackClassifier.PREF_KEY);
+        if (mSubtitlesTypePreference != null) {
+            mSubtitlesTypePreference.setEnabled(!doHide);
+            mSubtitlesTypePreference.setSelectable(!doHide);
         }
 
         CheckBoxPreference cbp = (CheckBoxPreference) findPreference(KEY_SUBTITLES_HIDE);
@@ -1156,9 +1152,9 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
                     mSubtitlesFavLangPreferences.setSelectable(!hide);
                 }
                 // has no effect while subtitles are hidden by default: the hide policy is evaluated first
-                if (mSubtitlesShowFullForLocalAudioPreference != null) {
-                    mSubtitlesShowFullForLocalAudioPreference.setEnabled(!hide);
-                    mSubtitlesShowFullForLocalAudioPreference.setSelectable(!hide);
+                if (mSubtitlesTypePreference != null) {
+                    mSubtitlesTypePreference.setEnabled(!hide);
+                    mSubtitlesTypePreference.setSelectable(!hide);
                 }
                 return true;
             });
@@ -1274,11 +1270,6 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
     }
 
     private void setupLeanbackUiPreferences() {
-        mWatchingUpNext = (CheckBoxPreference) findPreference(KEY_SHOW_WATCHING_UP_NEXT_ROW);
-        mSeparateAnimeMoviePreference = (CheckBoxPreference) findPreference(KEY_SEPARATE_ANIME_MOVIE_SHOW);
-        mShowAllAnimesRowPreference = (CheckBoxPreference) findPreference(KEY_SHOW_ALL_ANIMES_ROW);
-        mAnimesSortOrderPreference = (ListPreference) findPreference(KEY_ANIMES_SORT_ORDER);
-
         // Hide "Always Start in TV Interface" on non-TV devices (it's only relevant on Android TV)
         Preference alwaysLeanbackPref = findPreference("always_leanback_on_tv_key");
         if (alwaysLeanbackPref != null) {
@@ -1316,76 +1307,6 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
                     return true;
                 });
             }
-        }
-
-        boolean separateAnime = mSharedPreferences.getBoolean(KEY_SEPARATE_ANIME_MOVIE_SHOW, SEPARATE_ANIME_MOVIE_SHOW_DEFAULT);
-        if (mShowAllAnimesRowPreference != null) mShowAllAnimesRowPreference.setVisible(separateAnime);
-        if (mAnimesSortOrderPreference != null) mAnimesSortOrderPreference.setVisible(separateAnime);
-
-        if (mSeparateAnimeMoviePreference != null) {
-            mSeparateAnimeMoviePreference.setOnPreferenceChangeListener((preference, newValue) -> {
-                boolean separate = (Boolean) newValue;
-                if (mShowAllAnimesRowPreference != null) mShowAllAnimesRowPreference.setVisible(separate);
-                if (mAnimesSortOrderPreference != null) mAnimesSortOrderPreference.setVisible(separate);
-                return true;
-            });
-        }
-
-        Preference resetLastPlayedRowPref = findPreference("reset_last_played_row");
-        if (resetLastPlayedRowPref != null) {
-            resetLastPlayedRowPref.setOnPreferenceClickListener(preference -> {
-                Toast.makeText(getActivity(), R.string.reset_last_played_row_in_progress, Toast.LENGTH_SHORT).show();
-                DbUtils.markAsNotRead(getActivity());
-                return true;
-            });
-        }
-
-        // FIXME: for now feature watch up next is disabled because makes the interface crash
-        if (mWatchingUpNext != null && !MainFragment.FEATURE_WATCH_UP_NEXT) {
-            mWatchingUpNext.setVisible(false);
-        }
-
-        ListPreference movieSortOrderPref = (ListPreference) findPreference(KEY_MOVIE_SORT_ORDER);
-        if (movieSortOrderPref != null) {
-            movieSortOrderPref.setEntries(MoviesSortOrderEntry.getSortOrderEntries(getActivity(), AllMoviesGridFragment.sortOrderIndexer));
-            movieSortOrderPref.setEntryValues(MoviesSortOrderEntry.getSortOrderEntryValues(getActivity(), AllMoviesGridFragment.sortOrderIndexer));
-            if (movieSortOrderPref.getValue() == null)
-                movieSortOrderPref.setValue(MoviesLoader.DEFAULT_SORT);
-        }
-
-        ListPreference tvshowSortOrderPref = (ListPreference) findPreference(KEY_TV_SHOW_SORT_ORDER);
-        if (tvshowSortOrderPref != null) {
-            tvshowSortOrderPref.setEntries(TvshowsSortOrderEntry.getSortOrderEntries(getActivity(), AllTvshowsGridFragment.sortOrderIndexer));
-            tvshowSortOrderPref.setEntryValues(TvshowsSortOrderEntry.getSortOrderEntryValues(getActivity(), AllTvshowsGridFragment.sortOrderIndexer));
-            if (tvshowSortOrderPref.getValue() == null)
-                tvshowSortOrderPref.setValue(TvshowSortOrderEntries.DEFAULT_SORT);
-        }
-
-        if (mAnimesSortOrderPreference != null) {
-            mAnimesSortOrderPreference.setEntries(AnimesSortOrderEntry.getSortOrderEntries(getActivity(), AllAnimesGridFragment.sortOrderIndexer));
-            mAnimesSortOrderPreference.setEntryValues(AnimesSortOrderEntry.getSortOrderEntryValues(getActivity(), AllAnimesGridFragment.sortOrderIndexer));
-            if (mAnimesSortOrderPreference.getValue() == null)
-                mAnimesSortOrderPreference.setValue(AnimeShowSortOrderEntries.DEFAULT_SORT);
-        }
-
-        Preference showAllTvShowsPref = findPreference(KEY_SHOW_ALL_TV_SHOWS_ROW);
-        if (showAllTvShowsPref != null) {
-            showAllTvShowsPref.setOnPreferenceClickListener(preference -> {
-                long currentTime = System.currentTimeMillis();
-                if (currentTime - mMoreLeanbackPrefsClickLastTime < 1000) {
-                    mMoreLeanbackPrefsClickCount++;
-                } else {
-                    mMoreLeanbackPrefsClickCount = 0;
-                }
-                mMoreLeanbackPrefsClickLastTime = currentTime;
-
-                if (mMoreLeanbackPrefsClickCount > 4) {
-                    if (UiChoiceDialog.applicationIsInLeanbackMode(getActivity()))
-                        startActivity(new Intent(getActivity(), VideoSettingsMoreLeanbackActivity.class));
-                    mMoreLeanbackPrefsClickCount = 0;
-                }
-                return false;
-            });
         }
     }
 

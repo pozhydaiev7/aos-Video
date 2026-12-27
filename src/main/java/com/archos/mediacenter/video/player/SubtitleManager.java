@@ -170,6 +170,11 @@ public class SubtitleManager {
     public static final String KEY_PADDING          = "pref_play_subtitle_padding_key";
     public static final String KEY_FONT_SIZE_PT     = "pref_play_subtitle_font_size_pt_key";
     public static final String KEY_FONT_SCALE       = "pref_play_subtitle_font_scale_key";
+    public static final String KEY_ITALIC           = "pref_play_subtitle_italic_key";
+    /** Family name of the font picked in the player; absent or empty means the default font. */
+    public static final String KEY_FONT_FAMILY      = "pref_play_subtitle_font_family_key";
+    /** Which edge text subtitles are anchored to, one of POSITION_*. */
+    public static final String KEY_POSITION_MODE    = "pref_play_subtitle_position_mode_key";
 
     /**
      * The vertical position of image subtitles (PGS/VobSub), kept apart from the text one
@@ -206,7 +211,14 @@ public class SubtitleManager {
     public static final java.util.List<String> STYLE_KEYS = java.util.Collections.unmodifiableList(
             java.util.Arrays.asList(KEY_VPOS, KEY_COLOR, KEY_BG_OPACITY, KEY_BG_MODE, KEY_OVERRIDE_MODE,
                     KEY_BOLD, KEY_OUTLINE_COLOR, KEY_SHADOW_COLOR, KEY_BACKGROUND_COLOR,
-                    KEY_OUTLINE_WIDTH, KEY_SHADOW_WIDTH, KEY_PADDING, KEY_FONT_SIZE_PT, KEY_FONT_SCALE));
+                    KEY_OUTLINE_WIDTH, KEY_SHADOW_WIDTH, KEY_PADDING, KEY_FONT_SIZE_PT, KEY_FONT_SCALE,
+                    KEY_ITALIC, KEY_FONT_FAMILY, KEY_POSITION_MODE));
+
+    /** The part of STYLE_KEYS that is about looks only: not where the text is, nor whose style is used. */
+    public static final java.util.List<String> APPEARANCE_KEYS = java.util.Collections.unmodifiableList(
+            java.util.Arrays.asList(KEY_COLOR, KEY_BG_OPACITY, KEY_BG_MODE, KEY_BOLD, KEY_ITALIC,
+                    KEY_FONT_FAMILY, KEY_FONT_SIZE_PT, KEY_OUTLINE_COLOR, KEY_OUTLINE_WIDTH,
+                    KEY_SHADOW_COLOR, KEY_SHADOW_WIDTH, KEY_BACKGROUND_COLOR, KEY_PADDING));
 
     /**
      * The style a user gets until they change something. Values come from res/values/config.xml
@@ -215,10 +227,10 @@ public class SubtitleManager {
      * OVERRIDE_* / BG_MODE_* values the native engine understands.
      */
     public static final class Defaults {
-        public final int vpos, color, bgOpacity, fontSizePt, overrideMode, bgMode;
+        public final int vpos, color, bgOpacity, fontSizePt, overrideMode, bgMode, positionMode;
         public final int outlineColor, shadowColor, backgroundColor;
         public final float fontScale, gfxScale, outlineWidth, shadowWidth, padding;
-        public final boolean bold;
+        public final boolean bold, italic;
 
         public Defaults(Context context) {
             final android.content.res.Resources res = context.getResources();
@@ -229,6 +241,8 @@ public class SubtitleManager {
             fontScale = res.getInteger(R.integer.subtitle_default_font_scale_percent) / 100f;
             gfxScale = res.getInteger(R.integer.subtitle_default_gfx_scale_percent) / 100f;
             bold = res.getBoolean(R.bool.subtitle_default_bold);
+            italic = res.getBoolean(R.bool.subtitle_default_italic);
+            positionMode = res.getInteger(R.integer.subtitle_default_position_mode);
             outlineColor = ContextCompat.getColor(context, R.color.subtitle_default_outline_color);
             shadowColor = ContextCompat.getColor(context, R.color.subtitle_default_shadow_color);
             backgroundColor = ContextCompat.getColor(context, R.color.subtitle_default_background_color);
@@ -267,6 +281,9 @@ public class SubtitleManager {
         setFontSizePt(prefs.getInt(KEY_FONT_SIZE_PT, d.fontSizePt));
         setFontScale(prefs.getFloat(KEY_FONT_SCALE, d.fontScale));
         setBold(prefs.getBoolean(KEY_BOLD, d.bold));
+        setItalic(prefs.getBoolean(KEY_ITALIC, d.italic));
+        setFontFamily(prefs.getString(KEY_FONT_FAMILY, ""));
+        setPositionMode(prefs.getInt(KEY_POSITION_MODE, d.positionMode));
         setOutlineColor(prefs.getInt(KEY_OUTLINE_COLOR, d.outlineColor));
         setShadowColor(prefs.getInt(KEY_SHADOW_COLOR, d.shadowColor));
         setBackgroundColor(prefs.getInt(KEY_BACKGROUND_COLOR, d.backgroundColor));
@@ -292,6 +309,10 @@ public class SubtitleManager {
     private int mFontSizePt;
     private float mFontScale;
     private boolean mBold;
+    private boolean mItalic;
+    private String mFontFamily = "";
+    private int mPositionMode = POSITION_BOTTOM;
+    private Runnable mPositionModeListener;
     private int mOutlineColor;
     private int mShadowColor;
     private int mBackgroundColor;
@@ -306,6 +327,17 @@ public class SubtitleManager {
     public static final int OVERRIDE_EMBEDDED   = 0;
     public static final int OVERRIDE_CUSTOM     = 1;
     public static final int OVERRIDE_SCALE_ONLY = 2;
+
+    // Must match SUB_USER_STYLE.position_mode in sub_style.h
+    public static final int POSITION_BOTTOM       = 0; // bottom of the screen
+    public static final int POSITION_TOP_OF_VIDEO = 1; // top edge of the picture, below the black bar
+    public static final int POSITION_TOP          = 2; // top edge of the screen, over the black bar
+
+    /**
+     * What sub_style.h calls SUB_DEFAULT_FONT_FAMILY. Native only falls back to the default font
+     * chosen in the settings while the family is exactly this, so it is what "default" is sent as.
+     */
+    private static final String NATIVE_DEFAULT_FONT_FAMILY = "Roboto Medium";
 
     public int getColor() {
         return mColor;
@@ -373,6 +405,40 @@ public class SubtitleManager {
         if (Player.sPlayer != null && Player.sPlayer.getSubtitleEngine() != null) {
             Player.sPlayer.getSubtitleEngine().setBold(bold);
         }
+    }
+
+    public boolean getItalic() { return mItalic; }
+
+    public void setItalic(boolean italic) {
+        mItalic = italic;
+        if (Player.sPlayer != null && Player.sPlayer.getSubtitleEngine() != null) {
+            Player.sPlayer.getSubtitleEngine().setItalic(italic);
+        }
+    }
+
+    /** One of POSITION_*. */
+    public int getPositionMode() { return mPositionMode; }
+
+    /**
+     * Anchors text subtitles to the bottom of the screen, the top of the picture or the top of the
+     * screen. The vertical position is then the distance from that edge. Image subtitles keep the
+     * place they were authored for.
+     */
+    public void setPositionMode(int mode) {
+        final boolean changed = mPositionMode != mode;
+        mPositionMode = mode;
+        if (Player.sPlayer != null && Player.sPlayer.getSubtitleEngine() != null) {
+            Player.sPlayer.getSubtitleEngine().setPositionMode(mode);
+        }
+        if (changed) {
+            applyNativeVerticalOffset(); // the controls are only avoided at the bottom
+            if (mPositionModeListener != null) mPositionModeListener.run();
+        }
+    }
+
+    /** Called when the position mode changes: the size of the subtitle canvas may depend on it. */
+    public void setPositionModeListener(Runnable listener) {
+        mPositionModeListener = listener;
     }
 
     /**
@@ -454,10 +520,15 @@ public class SubtitleManager {
      * has already registered the file and can resolve the name.
      */
     public void setFontFamily(String familyName) {
+        mFontFamily = familyName == null ? "" : familyName;
         if (Player.sPlayer != null && Player.sPlayer.getSubtitleEngine() != null) {
-            Player.sPlayer.getSubtitleEngine().setFontFamily(familyName);
+            Player.sPlayer.getSubtitleEngine().setFontFamily(
+                    mFontFamily.isEmpty() ? NATIVE_DEFAULT_FONT_FAMILY : mFontFamily);
         }
     }
+
+    /** The family picked by the user, empty for the default font. */
+    public String getFontFamily() { return mFontFamily; }
 
     /**
      * Sets a custom fonts folder (MX Player / mpv-android style "third fonts folder"):
@@ -664,6 +735,10 @@ public class SubtitleManager {
 
     public void onControlBarVisibilityChanged() {
         adjustView();
+        // The title is shown a moment after the control bar: text at the top has to clear it too
+        if (mPositionMode != POSITION_BOTTOM && mPlayerView != null) {
+            mPlayerView.postDelayed(this::applyNativeVerticalOffset, 100);
+        }
     }
 
     private void detachWindow() {
@@ -786,7 +861,8 @@ public class SubtitleManager {
         if (log.isDebugEnabled()) log.debug("fadeSubtitlePositionHint: {}", fadeIn);
         // The hint is a line at the TEXT position's height, which means nothing for image
         // subtitles (a different, relative setting): never show it for them.
-        if (mSubtitleSpacer == null || isGraphic())
+        // It is also drawn from the bottom of the screen: not for text placed at the top.
+        if (mSubtitleSpacer == null || isGraphic() || (fadeIn && mPositionMode != POSITION_BOTTOM))
             return;
         if (fadeIn) {
             mSubtitleSpacer.animate().alpha(1).setDuration(100);
@@ -919,7 +995,11 @@ public class SubtitleManager {
         // cue is not lifted by the position setting: native fits it to the canvas, keeping it
         // clear of the controls / system bars when they are there (and only then).
         boolean graphic = isGraphic();
-        int offset = Math.max(mSubtitleEvadedVPos, graphic ? 0 : obstruction);
+        // Text at the top measures its offset from the top, and it is the title it has to clear.
+        int covered = graphic ? 0 : mPositionMode == POSITION_BOTTOM ? obstruction
+                : PlayerController.getTitleClearanceBelow(mPositionMode == POSITION_TOP || mPlayerView == null
+                        ? getSubtitleCanvas() : mPlayerView.findViewById(R.id.surface_view));
+        int offset = Math.max(mSubtitleEvadedVPos, covered);
         int bottomInset = graphic ? obstruction : 0;
         if (log.isDebugEnabled())
             log.debug("applyNativeVerticalOffset: evaded={} obstruction={} graphic={} -> offset={} inset={}",

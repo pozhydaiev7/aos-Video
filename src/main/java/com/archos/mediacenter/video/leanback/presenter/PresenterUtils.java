@@ -14,6 +14,8 @@
 
 package com.archos.mediacenter.video.leanback.presenter;
 
+import com.archos.mediacenter.video.player.PlayerActivity;
+import com.archos.mediacenter.video.browser.adapters.object.Video;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -100,5 +102,21 @@ public class PresenterUtils {
         drawable.draw(canvas);
 
         return bitmap;
+    }
+
+    /** Watched to its end, now or before. */
+    static boolean isWatched(Video video) {
+        return video.isWatched() || video.getResumeMs() == PlayerActivity.LAST_POSITION_END
+                || (video.getCreditsStartMs() < 0 && video.reachedWatchBoundary());
+    }
+
+    /** There is a position to resume from. */
+    static boolean isStarted(Video video) {
+        return video.getResumeMs() > 0;
+    }
+
+    /** @return 0 (no image) for a video that was never started */
+    static int getWatchMark(boolean watched, boolean started) {
+        return watched ? R.drawable.ic_kodi_watched_check : started ? R.drawable.ic_kodi_partial_watched : 0;
     }
 }

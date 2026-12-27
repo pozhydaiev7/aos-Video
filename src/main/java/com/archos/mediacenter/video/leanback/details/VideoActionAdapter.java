@@ -18,6 +18,7 @@ import android.content.Context;
 import androidx.leanback.widget.Action;
 import androidx.leanback.widget.SparseArrayObjectAdapter;
 
+import com.archos.mediascraper.AutoScrapeService;
 import com.archos.mediacenter.utils.MediaUtils;
 import com.archos.mediacenter.video.R;
 import com.archos.mediacenter.video.browser.adapters.object.Episode;
@@ -101,7 +102,6 @@ public class VideoActionAdapter extends SparseArrayObjectAdapter {
         mNextEpisodeFirst = nextEpisodeFirst;
         setNextEpisodeAction(hasNextEpisode, nextEpisodeFirst);
         if (isTvEpisode) {
-            set(ACTION_LIST_EPISODES, new Action(ACTION_LIST_EPISODES, mContext.getString(R.string.list_episodes)));
         } else {
             clear(ACTION_LIST_EPISODES);
         }
@@ -173,7 +173,7 @@ public class VideoActionAdapter extends SparseArrayObjectAdapter {
                 clear(ACTION_UNSCRAP);
                 clear(ACTION_ADD_TO_LIST);
                 clear(ACTION_REMOVE_FROM_LIST);
-                set(ACTION_SCRAP, new Action(ACTION_SCRAP, mContext.getString(R.string.leanback_scrap)));
+                if (AutoScrapeService.ONLINE_INFO) set(ACTION_SCRAP, new Action(ACTION_SCRAP, mContext.getString(R.string.leanback_scrap)));
             }
             /**** WIP
              if (video.isUserHidden()) {
@@ -246,7 +246,6 @@ public class VideoActionAdapter extends SparseArrayObjectAdapter {
             return;
         }
         if (visible) {
-            set(ACTION_LIST_EPISODES, new Action(ACTION_LIST_EPISODES, mContext.getString(R.string.list_episodes)));
         } else {
             clear(ACTION_LIST_EPISODES);
         }
@@ -324,6 +323,6 @@ public class VideoActionAdapter extends SparseArrayObjectAdapter {
         clear(KEY_NEXT_EPISODE_FIRST);
         clear(ACTION_LIST_EPISODES);
         clear(ACTION_UNSCRAP);
-        set(ACTION_SCRAP, new Action(ACTION_SCRAP, context.getString(R.string.leanback_scrap)));
+        if (AutoScrapeService.ONLINE_INFO) set(ACTION_SCRAP, new Action(ACTION_SCRAP, context.getString(R.string.leanback_scrap)));
     }
 }

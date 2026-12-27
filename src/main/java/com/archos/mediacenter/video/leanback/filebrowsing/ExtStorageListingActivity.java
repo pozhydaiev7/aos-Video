@@ -27,19 +27,6 @@ public class ExtStorageListingActivity extends ListingActivity {
     }
 
     /**
-     * We always start from root for local browsing
-     */
-    @Override
-    protected Uri getStartingUri() {
-        return getRootUri();
-    }
-
-    @Override
-    protected String getStartingName() {
-        return getRootName();
-    }
-
-    /**
      * For now we have a fixed root Uri for local browsing
      */
     @Override
