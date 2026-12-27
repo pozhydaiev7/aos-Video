@@ -46,6 +46,7 @@ import com.archos.mediacenter.video.R;
 import com.archos.mediacenter.video.browser.MainActivity;
 import com.archos.mediacenter.video.leanback.adapter.object.Box;
 import com.archos.mediacenter.video.leanback.adapter.object.Icon;
+import com.archos.mediacenter.video.leanback.channels.FolderChannel;
 import com.archos.mediacenter.video.leanback.favorites.FavoriteMenu;
 import com.archos.mediacenter.video.leanback.favorites.FavoritePresenter;
 import com.archos.mediacenter.video.leanback.favorites.FavoritesStore;
@@ -94,6 +95,7 @@ public class MainFragment extends BrowseSupportFragment {
         @Override
         public void onReceive(Context context, Intent intent) {
             updateStorages();
+            FolderChannel.refresh(context);
         }
     };
 

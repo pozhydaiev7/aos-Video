@@ -171,6 +171,8 @@ public class SubtitleManager {
     public static final String KEY_FONT_SIZE_PT     = "pref_play_subtitle_font_size_pt_key";
     public static final String KEY_FONT_SCALE       = "pref_play_subtitle_font_scale_key";
     public static final String KEY_ITALIC           = "pref_play_subtitle_italic_key";
+    /** Distance between the lines, in percent of the font's own (100). */
+    public static final String KEY_LINE_SPACING     = "pref_play_subtitle_line_spacing_key";
     /** Family name of the font picked in the player; absent or empty means the default font. */
     public static final String KEY_FONT_FAMILY      = "pref_play_subtitle_font_family_key";
     /** Which edge text subtitles are anchored to, one of POSITION_*. */
@@ -212,12 +214,12 @@ public class SubtitleManager {
             java.util.Arrays.asList(KEY_VPOS, KEY_COLOR, KEY_BG_OPACITY, KEY_BG_MODE, KEY_OVERRIDE_MODE,
                     KEY_BOLD, KEY_OUTLINE_COLOR, KEY_SHADOW_COLOR, KEY_BACKGROUND_COLOR,
                     KEY_OUTLINE_WIDTH, KEY_SHADOW_WIDTH, KEY_PADDING, KEY_FONT_SIZE_PT, KEY_FONT_SCALE,
-                    KEY_ITALIC, KEY_FONT_FAMILY, KEY_POSITION_MODE));
+                    KEY_ITALIC, KEY_FONT_FAMILY, KEY_POSITION_MODE, KEY_LINE_SPACING));
 
     /** The part of STYLE_KEYS that is about looks only: not where the text is, nor whose style is used. */
     public static final java.util.List<String> APPEARANCE_KEYS = java.util.Collections.unmodifiableList(
             java.util.Arrays.asList(KEY_COLOR, KEY_BG_OPACITY, KEY_BG_MODE, KEY_BOLD, KEY_ITALIC,
-                    KEY_FONT_FAMILY, KEY_FONT_SIZE_PT, KEY_OUTLINE_COLOR, KEY_OUTLINE_WIDTH,
+                    KEY_FONT_FAMILY, KEY_FONT_SIZE_PT, KEY_LINE_SPACING, KEY_OUTLINE_COLOR, KEY_OUTLINE_WIDTH,
                     KEY_SHADOW_COLOR, KEY_SHADOW_WIDTH, KEY_BACKGROUND_COLOR, KEY_PADDING));
 
     /**
@@ -227,7 +229,7 @@ public class SubtitleManager {
      * OVERRIDE_* / BG_MODE_* values the native engine understands.
      */
     public static final class Defaults {
-        public final int vpos, color, bgOpacity, fontSizePt, overrideMode, bgMode, positionMode;
+        public final int vpos, color, bgOpacity, fontSizePt, overrideMode, bgMode, positionMode, lineSpacing;
         public final int outlineColor, shadowColor, backgroundColor;
         public final float fontScale, gfxScale, outlineWidth, shadowWidth, padding;
         public final boolean bold, italic;
@@ -242,6 +244,7 @@ public class SubtitleManager {
             gfxScale = res.getInteger(R.integer.subtitle_default_gfx_scale_percent) / 100f;
             bold = res.getBoolean(R.bool.subtitle_default_bold);
             italic = res.getBoolean(R.bool.subtitle_default_italic);
+            lineSpacing = res.getInteger(R.integer.subtitle_default_line_spacing_percent);
             positionMode = res.getInteger(R.integer.subtitle_default_position_mode);
             outlineColor = ContextCompat.getColor(context, R.color.subtitle_default_outline_color);
             shadowColor = ContextCompat.getColor(context, R.color.subtitle_default_shadow_color);
@@ -282,6 +285,7 @@ public class SubtitleManager {
         setFontScale(prefs.getFloat(KEY_FONT_SCALE, d.fontScale));
         setBold(prefs.getBoolean(KEY_BOLD, d.bold));
         setItalic(prefs.getBoolean(KEY_ITALIC, d.italic));
+        setLineSpacing(prefs.getInt(KEY_LINE_SPACING, d.lineSpacing));
         setFontFamily(prefs.getString(KEY_FONT_FAMILY, ""));
         setPositionMode(prefs.getInt(KEY_POSITION_MODE, d.positionMode));
         setOutlineColor(prefs.getInt(KEY_OUTLINE_COLOR, d.outlineColor));
@@ -310,6 +314,7 @@ public class SubtitleManager {
     private float mFontScale;
     private boolean mBold;
     private boolean mItalic;
+    private int mLineSpacing = 100;
     private String mFontFamily = "";
     private int mPositionMode = POSITION_BOTTOM;
     private Runnable mPositionModeListener;
@@ -413,6 +418,16 @@ public class SubtitleManager {
         mItalic = italic;
         if (Player.sPlayer != null && Player.sPlayer.getSubtitleEngine() != null) {
             Player.sPlayer.getSubtitleEngine().setItalic(italic);
+        }
+    }
+
+    public int getLineSpacing() { return mLineSpacing; }
+
+    /** Distance between the lines of a text subtitle, in percent of the font's own (100). */
+    public void setLineSpacing(int percent) {
+        mLineSpacing = percent;
+        if (Player.sPlayer != null && Player.sPlayer.getSubtitleEngine() != null) {
+            Player.sPlayer.getSubtitleEngine().setLineSpacing(percent);
         }
     }
 

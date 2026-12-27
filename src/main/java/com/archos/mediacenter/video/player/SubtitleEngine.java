@@ -506,6 +506,8 @@ public class SubtitleEngine implements TextureView.SurfaceTextureListener, Surfa
     public void setFontFamily(String familyName) { if (mNativeEngineHandle != 0) { nativeSetFontFamily(mNativeEngineHandle, familyName); redraw3DIfNeeded(); } }
     public void setBold(boolean bold) { if (mNativeEngineHandle != 0) { nativeSetBold(mNativeEngineHandle, bold); redraw3DIfNeeded(); } }
     public void setItalic(boolean italic) { if (mNativeEngineHandle != 0) { nativeSetItalic(mNativeEngineHandle, italic); redraw3DIfNeeded(); } }
+    /** Distance between the lines of a text subtitle, in percent of the font's own. */
+    public void setLineSpacing(int percent) { if (mNativeEngineHandle != 0) { nativeSetLineSpacing(mNativeEngineHandle, percent); redraw3DIfNeeded(); } }
     /** Where text subtitles are anchored: one of SubtitleManager.POSITION_*. Bitmap subtitles ignore it. */
     public void setPositionMode(int mode) { if (mNativeEngineHandle != 0) { nativeSetPositionMode(mNativeEngineHandle, mode); redraw3DIfNeeded(); } }
     public void setTextColor(int color) { if (mNativeEngineHandle != 0) { nativeSetTextColor(mNativeEngineHandle, color); redraw3DIfNeeded(); } }
@@ -609,6 +611,7 @@ public class SubtitleEngine implements TextureView.SurfaceTextureListener, Surfa
     private native void nativeSetFontFamily(long handle, String familyName);
     private native void nativeSetBold(long handle, boolean bold);
     private native void nativeSetItalic(long handle, boolean italic);
+    private native void nativeSetLineSpacing(long handle, int percent);
     private native void nativeSetTextColor(long handle, int color);
 
      /* ── Borders, Shadows, and Backgrounds ── */

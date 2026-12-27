@@ -335,6 +335,10 @@ public class TvSubtitleSettings implements SubtitleSettingsModel.Listener {
         picker.setMin(s.min * 100);
         picker.setMax(s.max * 100);
         if (row.wide) picker.setOkReversesSign(false); // an index in a list: there is no sign to flip
+        if (row.holdRamp) {
+            picker.setOkReversesSign(false);
+            picker.setHoldRamp(true);
+        }
         if (row.signed) {            // a position around 0: OK must not flip the sign, and holding must not jump x100
             picker.setOkReversesSign(false);
             picker.setHoldRamp(true);

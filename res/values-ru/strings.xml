@@ -1036,8 +1036,8 @@
     <string name="subtitle_panel_decrease">Уменьшить</string>
     <string name="subtitle_panel_increase">Увеличить</string>
     <!-- Android TV Watch Next -->
-    <string name="preferences_enable_watch_next_title">Продолжить просмотр на главном экране</string>
-    <string name="preferences_enable_watch_next_summary">В строке «Продолжить просмотр» на Android TV / Google TV отображаются частично просмотренные видео и следующие серии</string>
+    <string name="preferences_enable_watch_next_title">Файлы на главном экране</string>
+    <string name="preferences_enable_watch_next_summary">Строка «NOVA Subs» на главном экране Android TV / Google TV: начатые и непросмотренные файлы из последней папки</string>
     <!-- NOVA Subs additions -->
     <string name="subtitle_panel_position_mode">Позиция субтитров</string>
     <string name="subtitle_panel_pos_bottom">Низ экрана</string>
@@ -1045,6 +1045,7 @@
     <string name="subtitle_panel_pos_top_screen">Верх экрана</string>
     <string name="subtitle_panel_appearance">Внешний вид</string>
     <string name="subtitle_panel_font">Шрифт</string>
+    <string name="subtitle_panel_line_spacing">Межстрочный интервал</string>
     <string name="subtitle_panel_italic">Курсив</string>
     <string name="subtitle_panel_text_opacity">Непрозрачность текста</string>
     <string name="subtitle_panel_font_default">По умолчанию</string>

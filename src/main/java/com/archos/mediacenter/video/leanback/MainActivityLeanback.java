@@ -47,7 +47,7 @@ import com.archos.mediacenter.video.browser.PermissionChecker;
 import com.archos.mediacenter.video.leanback.settings.VideoSettingsActivity;
 import com.archos.mediacenter.video.utils.ThemeManager;
 import com.archos.mediacenter.video.utils.VideoPreferencesCommon;
-import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
+import com.archos.mediacenter.video.leanback.channels.FolderChannel;
 import com.archos.mediaprovider.video.LoaderUtils;
 
 import com.archos.mediascraper.AutoScrapeService;
@@ -208,7 +208,7 @@ public class MainActivityLeanback extends LeanbackActivity {
         Handler handler = new Handler(Looper.getMainLooper());
         handler.post(() -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WatchNextManager.refreshWatchNext(MainActivityLeanback.this);
+                FolderChannel.refresh(MainActivityLeanback.this);
             } else {
                 Intent intent = new Intent(BootupRecommandationService.UPDATE_ACTION);
                 intent.setPackage(ArchosUtils.getGlobalContext().getPackageName());

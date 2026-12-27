@@ -74,7 +74,7 @@ import com.archos.mediacenter.video.browser.BootupRecommandationService;
 import com.archos.mediacenter.video.browser.TorrentObserverService;
 import com.archos.mediacenter.video.browser.adapters.object.Video;
 import com.archos.mediacenter.video.browser.subtitlesmanager.SubtitleManager;
-import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
+import com.archos.mediacenter.video.leanback.channels.FolderChannel;
 import com.archos.mediacenter.video.utils.MiscUtils;
 import com.archos.mediacenter.video.utils.VideoMetadata;
 import com.archos.mediacenter.video.utils.VideoUtils;
@@ -1328,7 +1328,7 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
                             };
                         } else {
                             afterDbWrite = () -> {
-                                WatchNextManager.refreshWatchNext(appContext);
+                                FolderChannel.refresh(appContext);
                             };
                         }
                     }

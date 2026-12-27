@@ -68,7 +68,7 @@ import com.archos.mediacenter.video.player.SubtitleTrackClassifier;
 import com.archos.mediacenter.video.UiChoiceDialog;
 import com.archos.mediacenter.video.browser.loader.MoviesLoader;
 import com.archos.mediacenter.video.leanback.LeanbackActivity;
-import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
+import com.archos.mediacenter.video.leanback.channels.FolderChannel;
 import com.archos.mediacenter.video.leanback.settings.VideoSettingsLicencesActivity;
 import com.archos.mediacenter.video.leanback.settings.VideoSettingsMoreLeanbackActivity;
 import com.archos.mediacenter.video.tvshow.AnimeShowSortOrderEntries;
@@ -1290,7 +1290,7 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
         }
 
         // Hide "Continue Watching on home screen" on non-TV devices or pre-Android O
-        Preference watchNextPref = findPreference(WatchNextManager.KEY_ENABLE_WATCH_NEXT);
+        Preference watchNextPref = findPreference(FolderChannel.KEY_ENABLED);
         if (watchNextPref != null) {
             if (!ArchosFeatures.isAndroidTV(getActivity()) || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 watchNextPref.setVisible(false);
@@ -1298,11 +1298,11 @@ public class VideoPreferencesCommon implements OnSharedPreferenceChangeListener 
                 watchNextPref.setOnPreferenceChangeListener((preference, newValue) -> {
                     boolean enabled = (Boolean) newValue;
                     if (enabled) {
-                        mSharedPreferences.edit().putBoolean(WatchNextManager.KEY_ENABLE_WATCH_NEXT, true).apply();
-                        WatchNextManager.refreshWatchNext(getActivity());
+                        mSharedPreferences.edit().putBoolean(FolderChannel.KEY_ENABLED, true).apply();
+                        FolderChannel.refresh(getActivity());
                     } else {
-                        mSharedPreferences.edit().putBoolean(WatchNextManager.KEY_ENABLE_WATCH_NEXT, false).apply();
-                        WatchNextManager.clearAll(getActivity());
+                        mSharedPreferences.edit().putBoolean(FolderChannel.KEY_ENABLED, false).apply();
+                        FolderChannel.refresh(getActivity());
                     }
                     return true;
                 });

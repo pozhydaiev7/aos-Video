@@ -112,7 +112,7 @@ import com.archos.mediacenter.video.info.VideoInfoCommonClass;
 import com.archos.mediacenter.video.leanback.CompatibleCursorMapperConverter;
 import com.archos.mediacenter.video.leanback.DetailsBackdropController;
 import com.archos.mediacenter.video.leanback.adapter.object.WebPageLink;
-import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
+import com.archos.mediacenter.video.leanback.channels.FolderChannel;
 import com.archos.mediacenter.video.leanback.filebrowsing.ListingActivity;
 import com.archos.mediacenter.video.leanback.overlay.Overlay;
 import com.archos.mediacenter.video.leanback.presenter.PresenterUtils;
@@ -2445,7 +2445,7 @@ public class VideoDetailsFragment extends DetailsFragmentWithLessTopOffset imple
     public void onVideoFileRemoved(final Uri videoFile,boolean askForFolderRemoval, final Uri folder) {
         if (log.isDebugEnabled()) log.debug("onVideoFileRemoved: {}", videoFile);
         if (getActivity() != null) {
-            WatchNextManager.refreshWatchNext(getActivity());
+            FolderChannel.refresh(getActivity());
             Toast.makeText(getActivity(), R.string.delete_done, Toast.LENGTH_SHORT).show();
             if (askForFolderRemoval) {
                 AlertDialog.Builder b = new AlertDialog.Builder(getActivity()).setTitle("");
@@ -2555,7 +2555,7 @@ public class VideoDetailsFragment extends DetailsFragmentWithLessTopOffset imple
                 intent.setPackage(ArchosUtils.getGlobalContext().getPackageName());
                 getActivity().sendBroadcast(intent);
             } else {
-                WatchNextManager.refreshWatchNext(getContext());
+                FolderChannel.refresh(getContext());
             }
         if (numberDeleted!=1) {
             if (getActivity() != null) Toast.makeText(getActivity(), R.string.error, Toast.LENGTH_SHORT).show();

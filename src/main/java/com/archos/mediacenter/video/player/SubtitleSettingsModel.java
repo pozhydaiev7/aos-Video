@@ -141,6 +141,8 @@ public class SubtitleSettingsModel {
         public Page page;
         /** A stepper whose value is a text (a font name): it needs more room than a number. */
         public boolean wide;
+        /** A fine stepper that speeds up while Left / Right is held. */
+        public boolean holdRamp;
         public Fmt fmt;
         /** A slider whose value is a signed position around 0 (the image-subtitle position). */
         public boolean signed;
@@ -161,7 +163,7 @@ public class SubtitleSettingsModel {
     private final Page mAppearance = new Page(R.string.subtitle_panel_appearance, null);
     private final List<String> mFontFamilies;   // index 0 is "", the default font
     private final Setting mSize, mScale, mBold, mBg, mMode, mVpos, mGfxVpos, mGfxScale, mOutlineW, mShadowW, mPadding, mOpacity;
-    private final Setting mFont, mItalic, mPosition, mTextOpacity;
+    private final Setting mFont, mItalic, mLineSpacing, mPosition, mTextOpacity;
     private final ColorTarget mTextColor, mOutlineColor, mShadowColor, mBackgroundColor;
 
     private boolean mResetArmed;
@@ -222,6 +224,8 @@ public class SubtitleSettingsModel {
                 () -> Math.round(m.getPadding()), m::setPadding);
         mOpacity = new Setting(SubtitleManager.KEY_BG_OPACITY, P_INT, 0, 255, 13,
                 m::getBackgroundOpacity, m::setBackgroundOpacity);
+        mLineSpacing = new Setting(SubtitleManager.KEY_LINE_SPACING, P_INT, 50, 200, 1,
+                m::getLineSpacing, m::setLineSpacing);
         mItalic = new Setting(SubtitleManager.KEY_ITALIC, P_BOOL, 0, 1, 1,
                 () -> m.getItalic() ? 1 : 0, v -> m.setItalic(v != 0));
         mPosition = new Setting(SubtitleManager.KEY_POSITION_MODE, P_INT, SubtitleManager.POSITION_BOTTOM,
@@ -409,6 +413,10 @@ public class SubtitleSettingsModel {
         rows.add(font);
         rows.add(stepper("size", R.string.subtitle_panel_font_size, mSize,
                 v -> mContext.getString(R.string.subtitle_panel_value_pt, v)));
+        final Row spacing = stepper("line_spacing", R.string.subtitle_panel_line_spacing, mLineSpacing,
+                v -> mContext.getString(R.string.subtitle_panel_value_percent, v));
+        spacing.holdRamp = true;
+        rows.add(spacing);
         rows.add(toggle("bold", R.string.subtitle_panel_bold, mBold));
         rows.add(toggle("italic", R.string.subtitle_panel_italic, mItalic));
         rows.add(color("text_c", mTextColor));

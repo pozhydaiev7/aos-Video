@@ -35,7 +35,7 @@ import com.archos.mediacenter.video.browser.adapters.object.Movie;
 import com.archos.mediacenter.video.browser.adapters.object.Season;
 import com.archos.mediacenter.video.browser.adapters.object.Tvshow;
 import com.archos.mediacenter.video.browser.adapters.object.Video;
-import com.archos.mediacenter.video.leanback.channels.WatchNextManager;
+import com.archos.mediacenter.video.leanback.channels.FolderChannel;
 import com.archos.mediaprovider.video.ScraperStore;
 import com.archos.mediaprovider.video.VideoStore;
 import com.archos.mediacenter.utils.videodb.PlaybackWatched;
@@ -69,7 +69,7 @@ public class DbUtils {
                 VideoStore.Video.VideoColumns._ID + " =?",
                 new String[]{Long.toString(video.getId())});
 
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
 
         if (traktSync) {
             syncTrakt(context, video);
@@ -95,7 +95,7 @@ public class DbUtils {
                 VideoStore.Video.VideoColumns._ID + " =?",
                 new String[]{Long.toString(video.getId())});
 
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
 
         if (traktSync) {
             syncTrakt(context, video);
@@ -158,7 +158,7 @@ public class DbUtils {
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values,
                 whereString,
                 whereArg);
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
     }
 
     /**
@@ -179,7 +179,7 @@ public class DbUtils {
         final String[] selectionArgs = new String[]{Long.toString(season.getShowId()), Integer.toString(season.getSeasonNumber())};
 
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values, where, selectionArgs);
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
 
         if (traktSync) {
             syncTrakt(context, season);
@@ -205,7 +205,7 @@ public class DbUtils {
         final String[] selectionArgs = new String[]{Long.toString(season.getShowId()), Integer.toString(season.getSeasonNumber())};
 
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values, where, selectionArgs);
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
 
         if (traktSync) {
             syncTrakt(context, season);
@@ -230,7 +230,7 @@ public class DbUtils {
         final String[] selectionArgs = new String[]{Long.toString(collection.getCollectionId())};
 
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values, where, selectionArgs);
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
 
         if (traktSync) {
             syncTrakt(context, collection);
@@ -257,7 +257,7 @@ public class DbUtils {
         final String[] selectionArgs = new String[]{Long.toString(collection.getCollectionId())};
 
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values, where, selectionArgs);
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
 
         if (traktSync) {
             syncTrakt(context, collection);
@@ -275,7 +275,7 @@ public class DbUtils {
         final String[] selectionArgs = new String[]{Long.toString(season.getShowId()), Integer.toString(season.getSeasonNumber())};
         
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values, where, selectionArgs);
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
     }
 
     public static void markAsHiddenByUser(final Context context, final Collection collection) {
@@ -290,7 +290,7 @@ public class DbUtils {
         final String[] selectionArgs = new String[]{Long.toString(collection.getCollectionId())};
 
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values, where, selectionArgs);
-        WatchNextManager.refreshWatchNext(context);
+        FolderChannel.refresh(context);
     }
     
     public static ArrayList<String> getFilePaths(final Context context, final Season season) {
@@ -346,7 +346,7 @@ public class DbUtils {
         values.put(VideoStore.Video.VideoColumns.ARCHOS_LAST_TIME_PLAYED, 0);
 
         cr.update(VideoStore.Video.Media.EXTERNAL_CONTENT_URI, values, null, null);
-        WatchNextManager.clearAll(context);
+        FolderChannel.refresh(context);
 
         if (traktSync) {
             syncTrakt(context);

@@ -57,6 +57,19 @@ public class TvArtworkProvider extends ContentProvider {
         }
     }
 
+    // Frames FolderChannel takes itself from files that are not in the database yet
+    private static final String FOLDER = "FOLDER";
+
+    static Uri folderPictureUri(Context context, long id) {
+        String path = FOLDER + "/" + id;
+        return new Uri.Builder().scheme("content").authority(context.getPackageName() + ".tvartwork")
+                .appendEncodedPath(path).appendPath(signature(context, path)).build();
+    }
+
+    static File folderPictureFile(Context context, long id) {
+        return new File(context.getDir("folder_channel", Context.MODE_PRIVATE), id + ".jpg");
+    }
+
     public static Uri thumbnailUri(Context context, long id) {
         return Source.THUMBNAIL.uri(context, id);
     }
@@ -103,6 +116,19 @@ public class TvArtworkProvider extends ContentProvider {
         List<String> parts = uri.getPathSegments();
         if (!"r".equals(mode) || parts.size() != 3 || context == null) {
             throw new FileNotFoundException("Invalid TV artwork request");
+        }
+        if (FOLDER.equals(parts.get(0))) {
+            long pictureId;
+            try {
+                pictureId = Long.parseLong(parts.get(1));
+            } catch (NumberFormatException e) {
+                throw new FileNotFoundException("Unknown TV artwork");
+            }
+            if (!MessageDigest.isEqual(folderPictureUri(context, pictureId).toString().getBytes(StandardCharsets.UTF_8),
+                    uri.toString().getBytes(StandardCharsets.UTF_8))) {
+                throw new FileNotFoundException("Invalid TV artwork link");
+            }
+            return ParcelFileDescriptor.open(folderPictureFile(context, pictureId), ParcelFileDescriptor.MODE_READ_ONLY);
         }
         Source source;
         long id;

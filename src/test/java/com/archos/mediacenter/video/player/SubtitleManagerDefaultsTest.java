@@ -116,9 +116,10 @@ public class SubtitleManagerDefaultsTest {
 
     @Test
     public void styleKeysCoverEveryStylePreference() {
-        assertEquals(17, SubtitleManager.STYLE_KEYS.size());
+        assertEquals(18, SubtitleManager.STYLE_KEYS.size());
         for (String key : new String[] {SubtitleManager.KEY_VPOS, SubtitleManager.KEY_COLOR,
                 SubtitleManager.KEY_ITALIC, SubtitleManager.KEY_FONT_FAMILY, SubtitleManager.KEY_POSITION_MODE,
+                SubtitleManager.KEY_LINE_SPACING,
                 SubtitleManager.KEY_BG_OPACITY, SubtitleManager.KEY_BG_MODE,
                 SubtitleManager.KEY_OVERRIDE_MODE, SubtitleManager.KEY_BOLD,
                 SubtitleManager.KEY_OUTLINE_COLOR, SubtitleManager.KEY_SHADOW_COLOR,

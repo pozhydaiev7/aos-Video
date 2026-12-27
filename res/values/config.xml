@@ -20,6 +20,8 @@
     <integer name="subtitle_default_padding">2</integer>
     <bool name="subtitle_default_bold">false</bool>
     <bool name="subtitle_default_italic">false</bool>
+    <!-- distance between the lines, percent of the font's own -->
+    <integer name="subtitle_default_line_spacing_percent">100</integer>
     <!-- 0 = Bottom of screen, 1 = Top of video, 2 = Top of screen -->
     <integer name="subtitle_default_position_mode">0</integer>
 
