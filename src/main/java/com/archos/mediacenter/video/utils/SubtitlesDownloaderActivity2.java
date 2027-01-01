@@ -665,6 +665,7 @@ public class SubtitlesDownloaderActivity2 extends AppCompatActivity {
                 // f needs to be closed before the copy otherwise STATUS_SHARING_VIOLATION with smbj
                 f.close();
                 if (log.isDebugEnabled()) log.debug("downloadSubtitles: successfully wrote {} bytes to {}", totalBytesWritten, srtURl);
+                DriveFlush.request(SubtitlesDownloaderActivity2.this, Uri.parse(srtURl), false);
                 if(fileUrl != null) {
                     ContentResolver resolver = getContentResolver();
                     VideoDbInfo videoDbInfo = VideoDbInfo.fromUri(resolver, Uri.parse(fileUrl));

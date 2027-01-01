@@ -71,6 +71,7 @@ import com.archos.mediacenter.video.picasso.ThumbnailRequestHandler;
 import com.archos.mediacenter.video.player.PrivateMode;
 import com.archos.mediacenter.video.player.PlayerActivity;
 import com.archos.mediacenter.video.player.PlayerService;
+import com.archos.mediacenter.video.utils.DriveFlush;
 import com.archos.mediacenter.video.utils.CodecDiscovery;
 import com.archos.mediacenter.video.utils.LocaleConfigParser;
 import com.archos.mediacenter.video.utils.OpenSubtitlesApiHelper;
@@ -1834,6 +1835,7 @@ public class CustomApplication extends Application implements DefaultLifecycleOb
         // Handle background state
         isForeground = false;
         if (log.isDebugEnabled()) log.debug("onStop: lifecycle app now in BackGround");
+        DriveFlush.request(this);
         handleForeGround(false);
     }
 }

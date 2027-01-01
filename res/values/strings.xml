@@ -141,6 +141,7 @@
     <string name="confirm_delete">Do you really want to delete it?</string>
     <string name="deleting">Please wait while deleting…</string>
     <string name="directory_deleted">The folder was deleted</string>
+    <string name="deletion_written_to_drive">The deletion is written to the drive</string>
     <string name="resume">Resume</string>
     <string name="remote_resume">Remote resume</string>
     <string name="bookmark">Bookmark</string>

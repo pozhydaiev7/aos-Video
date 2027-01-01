@@ -75,6 +75,7 @@ import com.archos.mediacenter.video.browser.TorrentObserverService;
 import com.archos.mediacenter.video.browser.adapters.object.Video;
 import com.archos.mediacenter.video.browser.subtitlesmanager.SubtitleManager;
 import com.archos.mediacenter.video.leanback.channels.FolderChannel;
+import com.archos.mediacenter.video.utils.DriveFlush;
 import com.archos.mediacenter.video.utils.MiscUtils;
 import com.archos.mediacenter.video.utils.VideoMetadata;
 import com.archos.mediacenter.video.utils.VideoUtils;
@@ -1329,6 +1330,7 @@ public class PlayerService extends Service implements Player.Listener, IndexHelp
                         } else {
                             afterDbWrite = () -> {
                                 FolderChannel.refresh(appContext);
+                                DriveFlush.request(appContext); // reading a file changes its access time
                             };
                         }
                     }

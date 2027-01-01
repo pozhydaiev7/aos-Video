@@ -124,6 +124,7 @@
     <string name="confirm_delete">Вы действительно хотите удалить?</string>
     <string name="deleting">Подождите, идет удаление…</string>
     <string name="directory_deleted">Папка удалена</string>
+    <string name="deletion_written_to_drive">Удаление записано на диск</string>
     <string name="resume">Продолжить</string>
     <string name="remote_resume">Продолжить</string>
     <string name="bookmark">Закладка</string>

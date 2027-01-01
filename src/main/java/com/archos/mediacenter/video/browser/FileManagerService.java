@@ -43,6 +43,7 @@ import com.archos.filecorelibrary.FileUtils;
 import com.archos.filecorelibrary.MetaFile2;
 import com.archos.filecorelibrary.OperationEngineListener;
 import com.archos.mediacenter.video.R;
+import com.archos.mediacenter.video.utils.DriveFlush;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -386,6 +387,7 @@ public class FileManagerService extends Service implements OperationEngineListen
     @Override
     public void onEnd() {
         if (log.isDebugEnabled()) log.debug("onEnd: releasing wakelock, removing Foreground notif and stopping self");
+        DriveFlush.request(this);
         releaseWakeLock();
         mLastStatus = ActionStatusEnum.STOP;
         mIsActionRunning = false;

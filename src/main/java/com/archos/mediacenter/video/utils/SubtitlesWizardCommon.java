@@ -294,6 +294,7 @@ public class SubtitlesWizardCommon {
         }
 
         if (fileRenamed) {
+            DriveFlush.request(getActivity(), oldUri, false);
             // send scan file for local storage only
             if (FileUtils.isLocal(oldUri)) {
                 Intent intent1 = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, oldUri);
@@ -409,6 +410,7 @@ public class SubtitlesWizardCommon {
         }
 
         if (fileDeleted) {
+            DriveFlush.request(getActivity(), uri, false);
             // Update the medialib
             if (FileUtils.isLocal(uri)) {
                 Intent intent1 = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, uri);

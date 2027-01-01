@@ -47,6 +47,7 @@ import com.archos.mediacenter.video.browser.loader.EpisodesLoader;
 import com.archos.mediacenter.video.browser.loader.SeasonsLoader;
 import com.archos.mediacenter.video.browser.subtitlesmanager.SubtitleManager;
 import com.archos.mediacenter.video.info.SingleVideoLoader;
+import com.archos.mediacenter.video.utils.DriveFlush;
 import com.archos.mediacenter.video.utils.VideoUtils;
 import com.archos.mediaprovider.NetworkScanner;
 import com.archos.mediascraper.EpisodeTags;
@@ -117,6 +118,9 @@ public class Delete {
             return;
         }
 
+        for (Uri uri : uris) DriveFlush.request(mContext, uri, true);
+        DriveFlush.request(mContext); // the system may name them by content:// addresses
+
         if (operationKind == OP_FOLDER) {
             deleteFolderOK(uris.get(0));
             return;
@@ -139,6 +143,7 @@ public class Delete {
                     if (log.isDebugEnabled()) log.debug("completeSystemDelete: local file/folder trying to delete if directory");
                     LocalStorageFileEditor editor = new LocalStorageFileEditor(fileUri, mContext);
                     editor.deleteDir(fileUri);
+                    DriveFlush.request(mContext, fileUri, true);
                 }
 
                 if (isLocal(fileUri) &&
@@ -187,6 +192,7 @@ public class Delete {
                         if (log.isDebugEnabled()) log.debug("deleteOK: locale file/folder trying to delete if directory");
                         LocalStorageFileEditor editor = new LocalStorageFileEditor(fileUri, mContext);
                         editor.deleteDir(fileUri);
+                        DriveFlush.request(mContext, fileUri, true);
                     }
 
                     if (isLocal(fileUri) &&
@@ -239,6 +245,7 @@ public class Delete {
     }
 
     public void deleteFolderOK(Uri folderUri) {
+        DriveFlush.request(mContext, folderUri, true);
         if (log.isDebugEnabled()) log.debug("deleteFolderOK: {} counter {}", folderUri, counter);
         if (mListener != null)
             mHandler.post(() -> {
@@ -398,6 +405,7 @@ public class Delete {
                         SubtitleManager.deleteAssociatedSubs(fileUri, context);
                         XmlDb.deleteAssociatedResumeDatabase(fileUri);
                     }
+                    DriveFlush.request(context, fileUri, false);
                 }
             }.start();
         }
@@ -468,6 +476,7 @@ public class Delete {
                         }
                     }
                 }
+                for (Uri uri : fileUris) DriveFlush.request(context, uri, false);
             }
         }.start();
     }
