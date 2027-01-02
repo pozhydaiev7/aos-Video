@@ -23,6 +23,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import com.archos.filecorelibrary.AuthenticationException;
 import com.archos.environment.ArchosUtils;
@@ -64,6 +65,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Created by vapillon on 21/05/15.
@@ -80,6 +83,9 @@ public class Delete {
     private static final int MIN_FILE_SIZE = 300000000; //do not delete parent folder if currently deleted file is inferior to min file size
     private static final int MAX_FOLDER_SIZE = 30000000; //do not delete parent folder if this folder is bigger than that
 
+    /** When the files and folders were deleted: a list read before that still has them. */
+    private static final Map<String, Long> sDeleted = new ConcurrentHashMap<>();
+
     private final Handler mHandler;
     private final DeleteListener mListener;
     private final Context mContext;
@@ -88,6 +94,22 @@ public class Delete {
     private long currentVideoFileToDeleteSize;
 
     private Integer counter = 0; // only for video files not for associated files
+
+    /** @param time of SystemClock.elapsedRealtime() */
+    public static boolean isDeletedSince(Uri file, long time) {
+        final Long deleted = file == null ? null : sDeleted.get(pathOf(file));
+        return deleted != null && deleted >= time;
+    }
+
+    private static void markDeleted(Uri file) {
+        if (file != null) sDeleted.put(pathOf(file), SystemClock.elapsedRealtime());
+    }
+
+    /** The same for all ways to write the address of a local file: with a scheme or not, escaped or not. */
+    public static String pathOf(Uri file) {
+        final String path = VideoUtils.getMediaLibCompatibleFilepathFromUri(file);
+        return path.length() > 1 && path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+    }
 
     public long getCurrentVideoFileToDeleteSize() {
         return currentVideoFileToDeleteSize;
@@ -118,7 +140,10 @@ public class Delete {
             return;
         }
 
-        for (Uri uri : uris) DriveFlush.request(mContext, uri, true);
+        for (Uri uri : uris) {
+            markDeleted(uri);
+            DriveFlush.request(mContext, uri, true);
+        }
         DriveFlush.request(mContext); // the system may name them by content:// addresses
 
         if (operationKind == OP_FOLDER) {
@@ -181,6 +206,7 @@ public class Delete {
     }
 
     public void deleteOK(Uri fileUri) {
+        markDeleted(fileUri);
         counter--;
         if (log.isDebugEnabled()) log.debug("deleteOK: {} counter {}", fileUri, counter);
         if (counter <= 0) {
@@ -245,6 +271,7 @@ public class Delete {
     }
 
     public void deleteFolderOK(Uri folderUri) {
+        markDeleted(folderUri);
         DriveFlush.request(mContext, folderUri, true);
         if (log.isDebugEnabled()) log.debug("deleteFolderOK: {} counter {}", folderUri, counter);
         if (mListener != null)

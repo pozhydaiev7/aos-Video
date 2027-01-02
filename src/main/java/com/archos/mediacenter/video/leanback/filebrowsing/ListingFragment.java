@@ -33,6 +33,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import androidx.preference.PreferenceManager;
 import androidx.leanback.app.BackgroundManager;
 import androidx.leanback.widget.ArrayObjectAdapter;
@@ -64,6 +65,7 @@ import com.archos.filecorelibrary.FileUtils;
 import com.archos.mediacenter.filecoreextension.upnp2.ListingEngineFactoryWithUpnp;
 import com.archos.mediacenter.filecoreextension.upnp2.UpnpFile2;
 import com.archos.mediacenter.video.R;
+import com.archos.mediacenter.video.browser.Delete;
 import com.archos.mediacenter.video.browser.adapters.mappers.VideoCursorMapper;
 import com.archos.mediacenter.video.browser.adapters.object.NonIndexedVideo;
 import com.archos.mediacenter.video.browser.adapters.object.Video;
@@ -91,6 +93,7 @@ import com.archos.mediacenter.video.utils.VideoUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
@@ -113,6 +116,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
             result -> {
                 if (result.getResultCode() == ListingActivity.RESULT_FILE_DELETED && result.getData() != null) {
                     Uri deletedFile = result.getData().getData();
+                    removeDeleted(); // at once: reading the folder again takes a moment
                     ((ListingActivity) requireActivity()).notifyFileDeleted(deletedFile);
                     if (mSelectedItemUri != null && mSelectedItemUri.equals(deletedFile)) {
                         mSelectedItemUri = null;
@@ -175,6 +179,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
 
     private boolean mFileListReady;
     private List<? extends MetaFile2> mListedFiles;
+    private long mListingStarted;       // SystemClock.elapsedRealtime()
 
     private boolean mDbQueryReady;
     private Cursor mCursor;
@@ -369,6 +374,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
             }
         }
         mLastVideoBefore = null;
+        removeDeleted();
         if (mSelectedItemUri != null) {
             restoreSelectedItem(mSelectedItemUri);
         }
@@ -579,6 +585,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
         mUri = uri;
 
         // 1 - Get the list of files
+        mListingStarted = SystemClock.elapsedRealtime();
         mFileListReady = false;
         mListingEngine = ListingEngineFactoryWithUpnp.getListingEngineForUrl(getActivity(), mUri);
         mListingEngine.setSortOrder(getSortOrder(mSortOrder));
@@ -673,6 +680,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
     private void updateAdapterIfReady() {
         if (log.isDebugEnabled()) log.debug("updateAdapterIfReady: mFileListReady={}, mDbQueryReady={}", mFileListReady, mDbQueryReady);
         if (mFileListReady && mDbQueryReady) {
+            removeDeleted();
             Uri selectedItemUri = mSelectedItemUri;
             if (selectedItemUri == null) {
                 // keep the item the user is currently on when a background refresh rebuilds
@@ -770,6 +778,24 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
                 restoreSelectedItem(selectedItemUri);
             }
         }
+    }
+
+    /**
+     * Takes the files that were deleted after the folder was read out of the list. They leave the
+     * database at once, and would be shown as files that are not in it yet.
+     */
+    private void removeDeleted() {
+        for (int position = mFilesAdapter.size() - 1; position >= 0; position--) {
+            if (Delete.isDeletedSince(getItemUri(mFilesAdapter.get(position)), mListingStarted)) {
+                mFilesAdapter.removeItems(position, 1);
+            }
+        }
+        if (mListedFiles == null) return;
+        final List<MetaFile2> left = new ArrayList<>();
+        for (MetaFile2 file : mListedFiles) {
+            if (!Delete.isDeletedSince(file.getUri(), mListingStarted)) left.add(file);
+        }
+        if (left.size() != mListedFiles.size()) mListedFiles = left;
     }
 
     private void replaceOrAppend(int position, Object item) {
@@ -986,8 +1012,8 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
 
 
     public void onFileDelete(Uri file) {
-
-        if (file.toString().endsWith("/") && !mUri.toString().endsWith("/") && file.toString().equals(mUri.toString() + "/") || mUri.equals(file)) { // if current listed uri
+        final String listed = Delete.pathOf(mUri);
+        if (listed.equals(Delete.pathOf(file))) { // if current listed uri
             if (isAdded() && getActivity() != null) {
                 new Handler(Looper.getMainLooper()).post(() -> {
                     if (isAdded() && getActivity() != null) {
@@ -997,7 +1023,7 @@ public abstract class ListingFragment extends MyVerticalGridFragment implements 
             }
         } else { // if parent uri
             Uri parent = FileUtils.getParentUrl(file);
-            if (parent != null && (parent.toString().endsWith("/") && !mUri.toString().endsWith("/") && parent.toString().equals(mUri.toString() + "/") || mUri.equals(parent))) {
+            if (parent != null && listed.equals(Delete.pathOf(parent))) {
                 // we need to refresh
                 if (isAdded())
                     startListing(mUri);
